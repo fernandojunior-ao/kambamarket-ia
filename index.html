@@ -369,7 +369,7 @@
       <a class="brand" href="#" onclick="switchTab('market');return false;">
         <img src="logo.png" alt="KambaMarket IA" onerror="this.style.display='none'" />
         <div>
-          <div class="brand-title">KambaMarket <em>IA</em> <span class="ver-pill">v4.9.6</span></div>
+          <div class="brand-title">KambaMarket <em>IA</em> <span class="ver-pill">v4.9.1</span></div>
           <div class="brand-sub">Feira &amp; Marketplace Nacional</div>
         </div>
       </a>
@@ -685,27 +685,6 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    (function () {
-      window.addEventListener('error', function (e) {
-        try {
-          var t = document.getElementById('toast');
-          if (t) {
-            t.textContent = 'Erro JS: ' + (e.message || 'falha inesperada');
-            t.classList.remove('hidden');
-          }
-        } catch (_) {}
-      });
-      window.addEventListener('unhandledrejection', function (e) {
-        try {
-          var t = document.getElementById('toast');
-          if (t) {
-            t.textContent = 'Falha assíncrona: ' + (e.reason && e.reason.message ? e.reason.message : 'verifique a ligação');
-            t.classList.remove('hidden');
-          }
-        } catch (_) {}
-      });
-    })();
-
     const SUPABASE_URL = 'https://qjttkczxinyhfhreddmp.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_9RFDUhH9s3IUFiWJ8STw3g_uw0ySE6z';
 
@@ -777,4 +756,863 @@
           && (!q || p.name.toLowerCase().includes(q) || (st?.name || '').toLowerCase().includes(q));
       });
 
-      document.getElementById('productsGrid').innerHTML
+      document.getElementById('productsGrid').innerHTML = list.length ? list.map(p => {
+        const st = storesMap[p.store_id];
+        return `<div class="card">
+          <img src="${p.image_url || 'logo.png'}" alt="${p.name}" onerror="this.src='logo.png'" />
+          <span class="badge">${p.category}${st?.province ? ' • ' + st.province : ''}</span>
+          <strong>${p.name}</strong>
+          <span class="muted">${st?.name || 'KambaMarket IA'}</span>
+          <div class="row" style="justify-content:space-between;margin-top:auto;">
+            <span class="price">${fmt(p.price_aoa)}</span>
+            <button class="btn-gold" onclick="addToCart('${p.id}')">Adicionar</button>
+          </div>
+        </div>`;
+      }).join('') : '<p class="muted">Sem produtos encontrados para o filtro atual.</p>';
+    }
+
+    async function loadCatalog() {
+      if (!sb) {
+        toast('Chave Supabase em falta: cole a Publishable key completa em SUPABASE_ANON_KEY.');
+        return;
+      }
+      const [{ data: stores, error: stErr }, { data: prods, error }] = await Promise.all([
+        sb.from('stores').select('id, name, province, kyb_status'),
+        sb.from('products').select('*').eq('is_active', true).order('created_at', { ascending: false })
+      ]);
+      if (error || stErr) {
+        toast((error || stErr).message || 'Erro ao ligar ao Supabase.');
+        return;
+      }
+      storesMap = Object.fromEntries((stores || []).map(s => [s.id, s]));
+      products = prods || [];
+      document.getElementById('statStores').textContent = (stores || []).length;
+      renderProducts();
+    }
+
+    window.addToCart = (id) => {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      const ex = cart.find(i => i.id === id);
+      if (ex) ex.qty += 1; else cart.push({ id: p.id, name: p.name, price_aoa: p.price_aoa, category: p.category, qty: 1 });
+      updateCartUI();
+      toast('Adicionado ao carrinho.');
+    };
+
+    function updateCartUI() {
+      document.getElementById('cartCount').textContent = cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById('cartTotal').textContent = cart.reduce((s, i) => s + i.price_aoa * i.qty, 0).toLocaleString('pt-AO');
+      document.getElementById('cartItems').innerHTML = cart.length
+        ? cart.map(i => `<div class="row" style="justify-content:space-between;"><span>${i.name} × ${i.qty}</span><strong>${fmt(i.price_aoa * i.qty)}</strong></div>`).join('')
+        : '<p class="muted">Carrinho vazio.</p>';
+    }
+
+    document.getElementById('cartBtn').onclick = () => { updateCartUI(); document.getElementById('cartModal').classList.remove('hidden'); };
+    document.getElementById('closeCartBtn').onclick = () => document.getElementById('cartModal').classList.add('hidden');
+    document.getElementById('openAuthBtn').onclick = () => document.getElementById('authModal').classList.remove('hidden');
+    document.getElementById('closeAuthBtn').onclick = () => document.getElementById('authModal').classList.add('hidden');
+
+    document.getElementById('toggleAuthModeBtn').onclick = () => {
+      isRegisterMode = !isRegisterMode;
+      document.getElementById('authTitle').textContent = isRegisterMode ? 'Criar conta' : 'Entrar no KambaMarket IA';
+      document.getElementById('authName').classList.toggle('hidden', !isRegisterMode);
+      document.getElementById('authRole').classList.toggle('hidden', !isRegisterMode);
+      document.getElementById('submitAuthBtn').textContent = isRegisterMode ? 'Criar conta' : 'Entrar';
+      document.getElementById('toggleAuthModeBtn').textContent = isRegisterMode ? 'Já tens conta? Entrar' : 'Criar conta gratuita';
+    };
+
+    document.getElementById('submitAuthBtn').onclick = async () => {
+      if (!sb) return toast('Configure a SUPABASE_ANON_KEY antes de entrar.');
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      if (!email || !password) return toast('Preencha e-mail e senha.');
+      if (isRegisterMode) {
+        const { error } = await sb.auth.signUp({
+          email, password,
+          options: { data: { full_name: document.getElementById('authName').value.trim() || email.split('@')[0], requested_role: document.getElementById('authRole').value } }
+        });
+        if (error) return toast(error.message);
+        toast('Conta criada.');
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) return toast(error.message);
+        toast('Sessão iniciada.');
+      }
+      document.getElementById('authModal').classList.add('hidden');
+    };
+
+    document.getElementById('logoutBtn').onclick = async () => {
+      if (sb) await sb.auth.signOut();
+      switchTab('market');
+    };
+
+    document.getElementById('checkoutBtn').onclick = async () => {
+      if (!sb) return toast('Configure a SUPABASE_ANON_KEY.');
+      if (!currentUser) return toast('Inicie sessão para concluir.');
+      if (!cart.length) return toast('Carrinho vazio.');
+      const total_aoa = cart.reduce((s, i) => s + i.price_aoa * i.qty, 0);
+      const { error } = await sb.from('orders').insert({
+        buyer_id: currentUser.id,
+        buyer_name: currentProfile?.full_name || currentUser.email,
+        payment_method: document.getElementById('paymentMethod').value,
+        payment_ref: document.getElementById('paymentRef').value.trim() || 'MANUAL',
+        total_aoa,
+        items: cart
+      });
+      if (error) return toast(error.message);
+      const msg = encodeURIComponent(`Olá! Acabei de fazer um pedido no KambaMarket IA no valor de ${fmt(total_aoa)} (${document.getElementById('paymentMethod').value}). Podem enviar os dados de pagamento (IBAN/Multicaixa Express)?`);
+      cart = []; updateCartUI();
+      document.getElementById('cartModal').classList.add('hidden');
+      toast('Pedido registado! A abrir o WhatsApp para pagamento.');
+      window.open(`https://wa.me/5571992095758?text=${msg}`, '_blank');
+      switchTab('orders');
+    };
+
+    async function loadOrders() {
+      if (!sb || !currentUser) return;
+      const { data } = await sb.from('orders').select('*').order('created_at', { ascending: false });
+      document.getElementById('statOrders').textContent = (data || []).length;
+      document.getElementById('ordersBody').innerHTML = (data || []).map(o =>
+        `<tr><td>${o.payment_ref || o.id.slice(0,8)}</td><td>${fmt(o.total_aoa)}</td><td>${o.payment_method}</td><td>${o.status}</td></tr>`
+      ).join('') || '<tr><td colspan="4" class="muted">Sem pedidos.</td></tr>';
+    }
+
+    async function loadSellerArea() {
+      if (!sb || !currentUser) return;
+      const { data: st } = await sb.from('stores').select('*').eq('owner_id', currentUser.id).maybeSingle();
+      currentStore = st;
+      document.getElementById('storeStatus').textContent = st ? `Loja: ${st.name} (${st.province}) — KYB: ${st.kyb_status || 'PENDING'}` : 'Crie a sua loja abaixo.';
+      document.getElementById('createStoreBox').classList.toggle('hidden', !!st);
+    }
+
+    document.getElementById('createStoreBtn').onclick = async () => {
+      if (!sb) return;
+      const name = document.getElementById('storeName').value.trim();
+      if (!name) return toast('Informe o nome da loja.');
+      const { error } = await sb.from('stores').insert({
+        owner_id: currentUser.id,
+        name,
+        nif: document.getElementById('storeNif').value.trim(),
+        province: document.getElementById('storeProvince').value.trim() || 'Luanda',
+        kyb_status: 'PENDING'
+      });
+      if (error) return toast(error.message);
+      toast('Loja enviada para aprovação do Admin!'); loadSellerArea(); loadCatalog();
+    };
+
+    document.getElementById('addProductBtn').onclick = async () => {
+      if (!sb || !currentStore) return toast('Crie a loja primeiro.');
+      const name = document.getElementById('prodName').value.trim();
+      const price_aoa = Number(document.getElementById('prodPrice').value);
+      if (!name || !price_aoa) return toast('Preencha nome e preço.');
+      const { error } = await sb.from('products').insert({
+        store_id: currentStore.id,
+        name,
+        category: document.getElementById('prodCategory').value,
+        price_aoa,
+        stock: Number(document.getElementById('prodStock').value || 0),
+        image_url: document.getElementById('prodImage').value.trim() || null,
+        is_active: false
+      });
+      if (error) return toast(error.message);
+      toast('Produto enviado para aprovação do Admin!');
+      const ANALYTICS_KEY = 'km_analytics_v1';
+    function getAnalytics() {
+      try {
+        return JSON.parse(localStorage.getItem(ANALYTICS_KEY) || '{"days":{},"cats":{},"sources":{}}');
+      } catch {
+        return { days: {}, cats: {}, sources: {} };
+      }
+    }
+    function saveAnalytics(data) {
+      try { localStorage.setItem(ANALYTICS_KEY, JSON.stringify(data)); } catch {}
+    }
+    function trackVisit(catName = '') {
+      const a = getAnalytics();
+      const day = new Date().toISOString().slice(0, 10);
+      if (!a.days[day]) a.days[day] = { visits: 0, catClicks: 0 };
+      if (!catName) {
+        a.days[day].visits += 1;
+        const ref = document.referrer || '';
+        const src = ref.includes('instagram') ? 'Instagram'
+          : ref.includes('facebook') ? 'Facebook'
+          : ref.includes('whatsapp') || location.search.includes('utm_source=whatsapp') ? 'WhatsApp'
+          : ref.includes('google') ? 'Google'
+          : 'Direto / Orgânico';
+        a.sources[src] = (a.sources[src] || 0) + 1;
+      } else {
+        a.days[day].catClicks += 1;
+        a.cats[catName] = (a.cats[catName] || 0) + 1;
+      }
+      saveAnalytics(a);
+    }
+
+    document.querySelectorAll('[data-admin-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sub = btn.dataset.adminTab;
+        document.querySelectorAll('[data-admin-tab]').forEach(b => b.classList.toggle('active', b === btn));
+        ['movement', 'marketing', 'moderation'].forEach(k => {
+          document.getElementById('admin-sub-' + k).classList.toggle('hidden', k !== sub);
+        });
+      });
+    });
+
+    function buildSeries(orders, ledger, daysCount) {
+      const a = getAnalytics();
+      const today = new Date();
+      const rows = [];
+      for (let i = daysCount - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const dayOrders = (orders || []).filter(o => (o.created_at || '').slice(0, 10) === key);
+        const paidOrders = dayOrders.filter(o => o.status === 'PAID');
+        const gross = paidOrders.reduce((s, o) => s + Number(o.total_aoa || 0), 0);
+        const pending = dayOrders.filter(o => o.status !== 'PAID').reduce((s, o) => s + Number(o.total_aoa || 0), 0);
+        const comm = (ledger || []).filter(r => {
+          const ord = (orders || []).find(o => o.id === r.order_id);
+          return ord && (ord.created_at || '').slice(0, 10) === key;
+        }).reduce((s, r) => s + Number(r.commission_aoa || 0), 0);
+        const vInfo = a.days[key] || { visits: 0, catClicks: 0 };
+        rows.push({
+          day: key,
+          ordersCount: dayOrders.length,
+          gross,
+          pending,
+          comm,
+          net: Math.max(0, gross - comm),
+          visits: vInfo.visits,
+          catClicks: vInfo.catClicks
+        });
+      }
+      return { rows, analytics: a };
+    }
+
+    function renderBars(containerId, items, valueFn, labelFn, cls = '') {
+      const maxVal = Math.max(1, ...items.map(valueFn));
+      document.getElementById(containerId).innerHTML = items.map(it => {
+        const v = valueFn(it);
+        const pct = Math.round((v / maxVal) * 100);
+        return `<div class="bar-row">
+          <span class="muted">${it.day || it.name}</span>
+          <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
+          <strong style="text-align:right;font-size:0.84rem;">${labelFn(it)}</strong>
+        </div>`;
+      }).join('') || '<p class="muted">Sem dados no período.</p>';
+    }
+
+    async function fetchAdminMetricsData() {
+      const [{ data: orders }, { data: ledger }, { data: stores }, { data: allProds }] = await Promise.all([
+        sb.from('orders').select('*').order('created_at', { ascending: false }),
+        sb.from('commission_ledger').select('*'),
+        sb.from('stores').select('*').order('created_at', { ascending: false }),
+        sb.from('products').select('*').order('created_at', { ascending: false })
+      ]);
+      return { orders: orders || [], ledger: ledger || [], stores: stores || [], allProds: allProds || [] };
+    }
+
+    async function loadDashboard() {
+      if (!sb || currentProfile?.role !== 'ADMIN') return;
+      const daysCount = Number(document.getElementById('dashRange')?.value || 7);
+      const { orders, ledger } = await fetchAdminMetricsData();
+      const { rows, analytics } = buildSeries(orders, ledger, daysCount);
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayRow = rows.find(r => r.day === todayKey) || { gross: 0, net: 0, visits: 0 };
+      const totalVisits = rows.reduce((s, r) => s + r.visits, 0);
+      const totalClicks = Object.values(analytics.cats || {}).reduce((s, n) => s + Number(n || 0), 0);
+      const totalOrders = rows.reduce((s, r) => s + r.ordersCount, 0);
+      const totalNet = rows.reduce((s, r) => s + r.net, 0);
+
+      document.getElementById('dashMovToday').textContent = fmt(todayRow.gross);
+      document.getElementById('dashCashFlow').textContent = fmt(totalNet);
+      document.getElementById('dashVisits').textContent = totalVisits;
+      document.getElementById('dashReach').textContent = totalVisits + totalClicks;
+      document.getElementById('dashConv').textContent = totalVisits ? ((totalOrders / totalVisits) * 100).toFixed(1) + '%' : '0%';
+
+      renderBars('dashDailyBars', rows, r => r.gross + r.pending, r => fmt(r.gross), 'ok');
+      const sourceItems = Object.entries(analytics.sources || {}).map(([name, val]) => ({ name, val }));
+      renderBars('dashChannelBars', sourceItems, s => s.val, s => `${s.val} visitas`);
+
+      document.getElementById('dashCashBody').innerHTML = orders.slice(0, 25).map(o => {
+        const led = ledger.find(l => l.order_id === o.id);
+        const gross = Number(o.total_aoa || 0);
+        const comm = Number(led?.commission_aoa || 0);
+        const net = o.status === 'PAID' ? Math.max(0, gross - comm) : 0;
+        return `<tr>
+          <td>${(o.created_at || '').slice(0, 10) || '-'}</td>
+          <td>${o.payment_ref || o.id.slice(0, 8)}</td>
+          <td>${fmt(gross)}</td>
+          <td>${fmt(comm)}</td>
+          <td><strong style="color:#4ade80;">${fmt(net)}</strong></td>
+          <td>${o.status}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="muted">Sem lançamentos no fluxo de caixa.</td></tr>';
+    }
+
+    document.getElementById('dashRange')?.addEventListener('change', loadDashboard);
+    document.getElementById('exportDashCsvBtn')?.addEventListener('click', async () => {
+      if (!sb || currentProfile?.role !== 'ADMIN') return;
+      const { orders, ledger } = await fetchAdminMetricsData();
+      const { rows } = buildSeries(orders, ledger, Number(document.getElementById('dashRange')?.value || 7));
+      const csv = ['data,pedidos,movimentacao_aprovada_aoa,pendente_aoa,comissao_aoa,fluxo_liquido_aoa,visitas,cliques_categoria']
+        .concat(rows.map(r => `${r.day},${r.ordersCount},${r.gross},${r.pending},${r.comm},${r.net},${r.visits},${r.catClicks}`))
+        .join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'kambamarket-dashboard.csv'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    trackVisit('');
+    loadCatalog();
+    };
+
+const ANALYTICS_KEY = 'km_analytics_v1';
+    function getAnalytics() {
+      try {
+        return JSON.parse(localStorage.getItem(ANALYTICS_KEY) || '{"days":{},"cats":{},"sources":{}}');
+      } catch {
+        return { days: {}, cats: {}, sources: {} };
+      }
+    }
+    function saveAnalytics(data) {
+      try { localStorage.setItem(ANALYTICS_KEY, JSON.stringify(data)); } catch {}
+    }
+    function trackVisit(catName = '') {
+      const a = getAnalytics();
+      const day = new Date().toISOString().slice(0, 10);
+      if (!a.days[day]) a.days[day] = { visits: 0, catClicks: 0 };
+      if (!catName) {
+        a.days[day].visits += 1;
+        const ref = document.referrer || '';
+        const src = ref.includes('instagram') ? 'Instagram'
+          : ref.includes('facebook') ? 'Facebook'
+          : ref.includes('whatsapp') || location.search.includes('utm_source=whatsapp') ? 'WhatsApp'
+          : ref.includes('google') ? 'Google'
+          : 'Direto / Orgânico';
+        a.sources[src] = (a.sources[src] || 0) + 1;
+      } else {
+        a.days[day].catClicks += 1;
+        a.cats[catName] = (a.cats[catName] || 0) + 1;
+      }
+      saveAnalytics(a);
+    }
+
+    document.querySelectorAll('[data-admin-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sub = btn.dataset.adminTab;
+        document.querySelectorAll('[data-admin-tab]').forEach(b => b.classList.toggle('active', b === btn));
+        ['movement', 'marketing', 'moderation'].forEach(k => {
+          document.getElementById('admin-sub-' + k).classList.toggle('hidden', k !== sub);
+        });
+      });
+    });
+
+    function buildSeries(orders, ledger, daysCount) {
+      const a = getAnalytics();
+      const today = new Date();
+      const rows = [];
+      for (let i = daysCount - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const dayOrders = (orders || []).filter(o => (o.created_at || '').slice(0, 10) === key);
+        const paidOrders = dayOrders.filter(o => o.status === 'PAID');
+        const gross = paidOrders.reduce((s, o) => s + Number(o.total_aoa || 0), 0);
+        const pending = dayOrders.filter(o => o.status !== 'PAID').reduce((s, o) => s + Number(o.total_aoa || 0), 0);
+        const comm = (ledger || []).filter(r => {
+          const ord = (orders || []).find(o => o.id === r.order_id);
+          return ord && (ord.created_at || '').slice(0, 10) === key;
+        }).reduce((s, r) => s + Number(r.commission_aoa || 0), 0);
+        const vInfo = a.days[key] || { visits: 0, catClicks: 0 };
+        rows.push({
+          day: key,
+          ordersCount: dayOrders.length,
+          gross,
+          pending,
+          comm,
+          net: Math.max(0, gross - comm),
+          visits: vInfo.visits,
+          catClicks: vInfo.catClicks
+        });
+      }
+      return { rows, analytics: a };
+    }
+
+    function renderBars(containerId, items, valueFn, labelFn, cls = '') {
+      const maxVal = Math.max(1, ...items.map(valueFn));
+      document.getElementById(containerId).innerHTML = items.map(it => {
+        const v = valueFn(it);
+        const pct = Math.round((v / maxVal) * 100);
+        return `<div class="bar-row">
+          <span class="muted">${it.day || it.name}</span>
+          <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
+          <strong style="text-align:right;font-size:0.84rem;">${labelFn(it)}</strong>
+        </div>`;
+      }).join('') || '<p class="muted">Sem dados no período.</p>';
+    }
+
+    async function fetchAdminMetricsData() {
+      const [{ data: orders }, { data: ledger }, { data: stores }, { data: allProds }] = await Promise.all([
+        sb.from('orders').select('*').order('created_at', { ascending: false }),
+        sb.from('commission_ledger').select('*'),
+        sb.from('stores').select('*').order('created_at', { ascending: false }),
+        sb.from('products').select('*').order('created_at', { ascending: false })
+      ]);
+      return { orders: orders || [], ledger: ledger || [], stores: stores || [], allProds: allProds || [] };
+    }
+
+    async function loadDashboard() {
+      if (!sb || currentProfile?.role !== 'ADMIN') return;
+      const daysCount = Number(document.getElementById('dashRange')?.value || 7);
+      const { orders, ledger } = await fetchAdminMetricsData();
+      const { rows, analytics } = buildSeries(orders, ledger, daysCount);
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayRow = rows.find(r => r.day === todayKey) || { gross: 0, net: 0, visits: 0 };
+      const totalVisits = rows.reduce((s, r) => s + r.visits, 0);
+      const totalClicks = Object.values(analytics.cats || {}).reduce((s, n) => s + Number(n || 0), 0);
+      const totalOrders = rows.reduce((s, r) => s + r.ordersCount, 0);
+      const totalNet = rows.reduce((s, r) => s + r.net, 0);
+
+      document.getElementById('dashMovToday').textContent = fmt(todayRow.gross);
+      document.getElementById('dashCashFlow').textContent = fmt(totalNet);
+      document.getElementById('dashVisits').textContent = totalVisits;
+      document.getElementById('dashReach').textContent = totalVisits + totalClicks;
+      document.getElementById('dashConv').textContent = totalVisits ? ((totalOrders / totalVisits) * 100).toFixed(1) + '%' : '0%';
+
+      renderBars('dashDailyBars', rows, r => r.gross + r.pending, r => fmt(r.gross), 'ok');
+      const sourceItems = Object.entries(analytics.sources || {}).map(([name, val]) => ({ name, val }));
+      renderBars('dashChannelBars', sourceItems, s => s.val, s => `${s.val} visitas`);
+
+      document.getElementById('dashCashBody').innerHTML = orders.slice(0, 25).map(o => {
+        const led = ledger.find(l => l.order_id === o.id);
+        const gross = Number(o.total_aoa || 0);
+        const comm = Number(led?.commission_aoa || 0);
+        const net = o.status === 'PAID' ? Math.max(0, gross - comm) : 0;
+        return `<tr>
+          <td>${(o.created_at || '').slice(0, 10) || '-'}</td>
+          <td>${o.payment_ref || o.id.slice(0, 8)}</td>
+          <td>${fmt(gross)}</td>
+          <td>${fmt(comm)}</td>
+          <td><strong style="color:#4ade80;">${fmt(net)}</strong></td>
+          <td>${o.status}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="muted">Sem lançamentos no fluxo de caixa.</td></tr>';
+    }
+
+    document.getElementById('dashRange')?.addEventListener('change', loadDashboard);
+    document.getElementById('exportDashCsvBtn')?.addEventListener('click', async () => {
+      if (!sb || currentProfile?.role !== 'ADMIN') return;
+      const { orders, ledger } = await fetchAdminMetricsData();
+      const { rows } = buildSeries(orders, ledger, Number(document.getElementById('dashRange')?.value || 7));
+      const csv = ['data,pedidos,movimentacao_aprovada_aoa,pendente_aoa,comissao_aoa,fluxo_liquido_aoa,visitas,cliques_categoria']
+        .concat(rows.map(r => `${r.day},${r.ordersCount},${r.gross},${r.pending},${r.comm},${r.net},${r.visits},${r.catClicks}`))
+        .join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'kambamarket-dashboard.csv'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    trackVisit('');
+    loadCatalog();
+
+
+    function kybBadge(status) {
+      const s = (status || 'PENDING').toUpperCase();
+      if (s === 'APPROVED') return '<span class="status-pill status-ok">Aprovada</span>';
+      if (s === 'REJECTED') return '<span class="status-pill status-rej">Rejeitada</span>';
+      return '<span class="status-pill status-wait">Pendente</span>';
+    }
+
+    async function loadAdminArea() {
+      if (!sb || currentProfile?.role !== 'ADMIN') return;
+      const [{ data: orders }, { data: ledger }, { data: stores }, { data: allProds }] = await Promise.all([
+        sb.from('orders').select('*').order('created_at', { ascending: false }),
+        sb.from('commission_ledger').select('*'),
+        sb.from('stores').select('*').order('created_at', { ascending: false }),
+        sb.from('products').select('*').order('created_at', { ascending: false })
+      ]);
+
+      const stMap = Object.fromEntries((stores || []).map(s => [s.id, s]));
+
+      document.getElementById('adminGross').textContent = fmt((ledger || []).reduce((s, r) => s + Number(r.gross_aoa || 0), 0));
+      document.getElementById('adminComm').textContent = fmt((ledger || []).reduce((s, r) => s + Number(r.commission_aoa || 0), 0));
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayMov = (orders || []).filter(o => o.status === 'PAID' && (o.created_at || '').slice(0, 10) === todayKey)
+        .reduce((s, o) => s + Number(o.total_aoa || 0), 0);
+      const pendingMov = (orders || []).filter(o => o.status !== 'PAID')
+        .reduce((s, o) => s + Number(o.total_aoa || 0), 0);
+      document.getElementById('adminTodayMov').textContent = fmt(todayMov);
+      document.getElementById('adminPendingMov').textContent = fmt(pendingMov);
+      document.getElementById('adminStoresCount').textContent = (stores || []).length;
+      document.getElementById('adminProdsCount').textContent = (allProds || []).length;
+
+      const { rows, analytics } = buildSeries(orders || [], ledger || [], 7);
+      const totalVisits = rows.reduce((s, r) => s + r.visits, 0);
+      const todayVisits = rows.find(r => r.day === todayKey)?.visits || 0;
+      const topCatEntry = Object.entries(analytics.cats || {}).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById('mktTotalVisits').textContent = totalVisits;
+      document.getElementById('mktTodayVisits').textContent = todayVisits;
+      document.getElementById('mktUniqueDays').textContent = rows.filter(r => r.visits > 0 || r.ordersCount > 0).length;
+      document.getElementById('mktTopCat').textContent = topCatEntry ? topCatEntry[0] : '—';
+      renderBars('mktDailyBars', rows, r => r.visits, r => `${r.visits} visitas`);
+      document.getElementById('mktTableBody').innerHTML = rows.slice().reverse().map(r => {
+        const conv = r.visits ? ((r.ordersCount / r.visits) * 100).toFixed(1) + '%' : '0%';
+        return `<tr><td>${r.day}</td><td>${r.visits}</td><td>${r.catClicks}</td><td>${r.ordersCount}</td><td>${conv}</td></tr>`;
+      }).join('');
+
+      document.getElementById('adminOrdersBody').innerHTML = (orders || []).map(o =>
+        `<tr><td>${o.buyer_name}</td><td>${o.payment_ref || '-'}</td><td>${fmt(o.total_aoa)}</td><td>${o.status}</td>
+        <td>${o.status === 'AWAITING_APPROVAL' ? `<button class="btn-gold btn-sm" onclick="approveOrder('${o.id}')">Aprovar</button>` : '—'}</td></tr>`
+      ).join('') || '<tr><td colspan="5" class="muted">Sem encomendas.</td></tr>';
+
+      document.getElementById('adminStoresBody').innerHTML = (stores || []).map(s => {
+        const isApproved = (s.kyb_status || '').toUpperCase() === 'APPROVED';
+        const isRejected = (s.kyb_status || '').toUpperCase() === 'REJECTED';
+        return `<tr>
+          <td><strong>${s.name || 'Sem nome'}</strong></td>
+          <td>${s.province || '-'}</td>
+          <td>${s.nif || '-'}</td>
+          <td>${kybBadge(s.kyb_status)}</td>
+          <td class="row">
+            ${!isApproved ? `<button class="btn-ok btn-sm" onclick="setStoreKyb('${s.id}', 'APPROVED')">Aprovar</button>` : ''}
+            ${!isRejected ? `<button class="btn-ghost btn-sm" onclick="setStoreKyb('${s.id}', 'REJECTED')">Rejeitar</button>` : ''}
+            <button class="btn-red btn-sm" onclick="deleteStore('${s.id}')">Excluir</button>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" class="muted">Sem lojas registadas.</td></tr>';
+
+      document.getElementById('adminProductsBody').innerHTML = (allProds || []).map(p =>
+        `<tr>
+          <td><strong>${p.name || 'Sem nome'}</strong></td>
+          <td>${stMap[p.store_id]?.name || '-'}</td>
+          <td>${p.category || '-'}</td>
+          <td>${fmt(p.price_aoa)}</td>
+          <td>${p.is_active ? '<span class="status-pill status-ok">Aprovado / Ativo</span>' : '<span class="status-pill status-wait">Pendente / Suspenso</span>'}</td>
+          <td class="row">
+            <button class="${p.is_active ? 'btn-ghost' : 'btn-ok'} btn-sm" onclick="toggleProductStatus('${p.id}', ${!!p.is_active})">${p.is_active ? 'Suspender' : 'Aprovar / Ativar'}</button>
+            <button class="btn-red btn-sm" onclick="deleteProduct('${p.id}')">Excluir</button>
+          </td>
+        </tr>`
+      ).join('') || '<tr><td colspan="6" class="muted">Sem produtos registados.</td></tr>';
+    }
+
+    window.approveOrder = async (orderId) => {
+      if (!sb) return;
+      const { data: order } = await sb.from('orders').select('*').eq('id', orderId).single();
+      if (!order) return;
+      const comm = (order.items || []).reduce((s, it) => s + Math.round(Number(it.price_aoa) * Number(it.qty) * (COMMISSION_RATES[it.category] ?? 0.08)), 0);
+      const { error } = await sb.from('orders').update({ status: 'PAID' }).eq('id', orderId);
+      if (error) return toast(error.message);
+      await sb.from('commission_ledger').insert({ order_id: orderId, gross_aoa: order.total_aoa, commission_aoa: comm, seller_net_aoa: Math.max(0, Number(order.total_aoa) - comm) });
+      toast('Pedido aprovado.'); loadAdminArea();
+    };
+
+    window.setStoreKyb = async (storeId, status) => {
+      if (!sb || currentProfile?.role !== 'ADMIN') return;
+      const { error } = await sb.from('stores').update({ kyb_status: status }).eq('id', storeId);
+      if (error) return toast('Erro ao atualizar estado da loja: ' + error.message);
+      toast(status === 'APPROVED' ? 'Loja aprovada!' : 'Loja rejeitada.');
+      await Promise.all([loadAdminArea(), loadCatalog()]);
+    };
+
+    window.deleteStore = async (storeId) => {
+      if (!sb || currentProfile?.role !== 'ADMIN') return;
+      if (!confirm('Tem a certeza que quer excluir esta loja? Os produtos associados também poderão ser removidos.')) return;
+      const { error } = await sb.from('stores').delete().eq('id', storeId);
+      if (error) return toast('Erro ao excluir loja: ' + error.message);
+      toast('Loja excluída com sucesso.');
+      await Promise.all([loadAdminArea(), loadCatalog()]);
+    };
+
+    window.toggleProductStatus = async (productId, isActive) => {
+      if (!sb || currentProfile?.role !== 'ADMIN') return;
+      const { error } = await sb.from('products').update({ is_active: !isActive }).eq('id', productId);
+      if (error) return toast('Erro ao atualizar produto: ' + error.message);
+      toast(isActive ? 'Produto suspenso.' : 'Produto aprovado e ativo na vitrine!');
+      await Promise.all([loadAdminArea(), loadCatalog()]);
+    };
+
+    window.deleteProduct = async (productId) => {
+      if (!sb || currentProfile?.role !== 'ADMIN') return;
+      if (!confirm('Tem a certeza que quer excluir este produto permanentemente?')) return;
+      const { error } = await sb.from('products').delete().eq('id', productId);
+      if (error) return toast('Erro ao excluir produto: ' + error.message);
+      toast('Produto excluído com sucesso.');
+      await Promise.all([loadAdminArea(), loadCatalog()]);
+    };
+
+    const iaDrawer = document.getElementById('iaDrawer');
+    const iaMessages = document.getElementById('iaMessages');
+    const iaInput = document.getElementById('iaInput');
+    const WA_URL = 'https://wa.me/5571992095758';
+
+    function appendIaMsg(text, sender = 'bot', actionUrl = null, actionLabel = null) {
+      const div = document.createElement('div');
+      div.className = `ia-msg ${sender}`;
+      div.textContent = text;
+      if (actionUrl && actionLabel) {
+        const link = document.createElement('a');
+        link.href = actionUrl;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = actionLabel;
+        link.style.cssText = 'display:inline-block;margin-top:7px;background:#22C55E;color:#0B0F17;font-weight:700;text-decoration:none;padding:5px 10px;border-radius:7px;font-size:0.78rem;';
+        div.appendChild(document.createElement('br'));
+        div.appendChild(link);
+      }
+      iaMessages.appendChild(div);
+      iaMessages.scrollTop = iaMessages.scrollHeight;
+    }
+
+    function replyIa(question) {
+      const q = question.toLowerCase();
+      if (q.includes('pag') || q.includes('iban') || q.includes('express') || q.includes('comprov')) {
+        appendIaMsg(
+          'Após confirmar o pedido no Carrinho, o atendimento envia os dados de pagamento pelo nosso WhatsApp. Lá podes tirar dúvidas e enviar o comprovativo.',
+          'bot',
+          `${WA_URL}?text=${encodeURIComponent('Olá! Preciso de ajuda com pagamento ou comprovativo no KambaMarket IA.')}`,
+          'Falar no WhatsApp'
+        );
+        return;
+      }
+      if (q.includes('terra') || q.includes('fuba') || q.includes('café') || q.includes('cafe') || q.includes('filtr')) {
+        setCategory('Produtos da Terra');
+        appendIaMsg('Filtrei a vitrine para Produtos da Terra & Alimentos. Também podes pesquisar pelo nome do produto ou escolher uma província no topo.');
+        return;
+      }
+      if (q.includes('pedido') || q.includes('status') || q.includes('estado') || q.includes('acompanh')) {
+        switchTab('orders');
+        appendIaMsg('Abri a aba Pedidos para acompanhares as tuas compras. Se precisares de atualização, fala com a nossa equipa no WhatsApp.', 'bot', WA_URL, 'Falar no WhatsApp');
+        return;
+      }
+      if (q.includes('suporte') || q.includes('atend') || q.includes('human') || q.includes('falar') || q.includes('dúvida') || q.includes('duvida')) {
+        appendIaMsg(
+          'Posso encaminhar-te para o nosso atendimento no WhatsApp para tirar dúvidas sobre entregas, encomendas ou pagamentos.',
+          'bot',
+          `${WA_URL}?text=${encodeURIComponent('Olá! Gostaria de falar com o suporte do KambaMarket IA.')}`,
+          'Falar no WhatsApp'
+        );
+        return;
+      }
+      const matches = products.filter(p => p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q));
+      if (matches.length) {
+        const top = matches.slice(0, 3).map(p => `• ${p.name} (${fmt(p.price_aoa)})`).join('\n');
+        appendIaMsg(`Encontrei estes produtos disponíveis:\n${top}`);
+        return;
+      }
+      appendIaMsg(
+        'Posso ajudar-te a achar produtos, filtrar por categoria ou acompanhar os teus pedidos. Se preferires falar com alguém, abre o WhatsApp.',
+        'bot',
+        `${WA_URL}?text=${encodeURIComponent('Olá! Tenho uma dúvida sobre este produto no KambaMarket IA: ' + question)}`,
+        'Falar no WhatsApp'
+      );
+    }
+
+    document.getElementById('iaBtn').onclick = () => {
+      const willOpen = iaDrawer.classList.contains('hidden');
+      iaDrawer.classList.toggle('hidden', !willOpen);
+      if (willOpen && !iaMessages.childElementCount) {
+        appendIaMsg('Olá! Como posso ajudar na tua compra hoje? Escolhe uma opção abaixo ou digita o que procuras.');
+      }
+      if (willOpen) iaInput.focus();
+    };
+
+    document.getElementById('closeIaBtn').onclick = () => iaDrawer.classList.add('hidden');
+
+    document.querySelectorAll('[data-ia-q]').forEach(btn => {
+      btn.onclick = () => {
+        const q = btn.dataset.iaQ;
+        appendIaMsg(q, 'user');
+        replyIa(q);
+      };
+    });
+
+    document.getElementById('iaForm').onsubmit = (e) => {
+      e.preventDefault();
+      const q = iaInput.value.trim();
+      if (!q) return;
+      appendIaMsg(q, 'user');
+      iaInput.value = '';
+      replyIa(q);
+    };
+
+    async function refreshSession(session) {
+      currentUser = session?.user || null;
+      currentProfile = null;
+      document.getElementById('openAuthBtn').classList.toggle('hidden', !!currentUser);
+      document.getElementById('logoutBtn').classList.toggle('hidden', !currentUser);
+      document.getElementById('sellerBtn').classList.add('hidden');
+      document.getElementById('dashBtn').classList.add('hidden');
+      document.getElementById('adminBtn').classList.add('hidden');
+      if (!currentUser) { document.getElementById('userBadge').textContent = 'Visitante'; document.getElementById('adminPulseCard').classList.add('hidden'); return; }
+      const { data: prof } = await sb.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+      currentProfile = prof;
+      const role = prof?.role || 'BUYER';
+      document.getElementById('userBadge').textContent = `${prof?.full_name || currentUser.email} (${role})`;
+      if (['SELLER', 'ADMIN'].includes(role)) document.getElementById('sellerBtn').classList.remove('hidden');
+      const isAdmin = role === 'ADMIN';
+      document.getElementById('adminPulseCard').classList.toggle('hidden', !isAdmin);
+      if (isAdmin) { document.getElementById('dashBtn').classList.remove('hidden'); document.getElementById('adminBtn').classList.remove('hidden'); }
+    }
+
+    if (sb) {
+      sb.auth.onAuthStateChange((_e, s) => refreshSession(s));
+      sb.auth.getSession().then(({ data }) => refreshSession(data.session));
+    }
+    const ANALYTICS_KEY = 'km_analytics_v1';
+    function getAnalytics() {
+      try {
+        return JSON.parse(localStorage.getItem(ANALYTICS_KEY) || '{"days":{},"cats":{},"sources":{}}');
+      } catch {
+        return { days: {}, cats: {}, sources: {} };
+      }
+    }
+    function saveAnalytics(data) {
+      try { localStorage.setItem(ANALYTICS_KEY, JSON.stringify(data)); } catch {}
+    }
+    function trackVisit(catName = '') {
+      const a = getAnalytics();
+      const day = new Date().toISOString().slice(0, 10);
+      if (!a.days[day]) a.days[day] = { visits: 0, catClicks: 0 };
+      if (!catName) {
+        a.days[day].visits += 1;
+        const ref = document.referrer || '';
+        const src = ref.includes('instagram') ? 'Instagram'
+          : ref.includes('facebook') ? 'Facebook'
+          : ref.includes('whatsapp') || location.search.includes('utm_source=whatsapp') ? 'WhatsApp'
+          : ref.includes('google') ? 'Google'
+          : 'Direto / Orgânico';
+        a.sources[src] = (a.sources[src] || 0) + 1;
+      } else {
+        a.days[day].catClicks += 1;
+        a.cats[catName] = (a.cats[catName] || 0) + 1;
+      }
+      saveAnalytics(a);
+    }
+
+    document.querySelectorAll('[data-admin-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sub = btn.dataset.adminTab;
+        document.querySelectorAll('[data-admin-tab]').forEach(b => b.classList.toggle('active', b === btn));
+        ['movement', 'marketing', 'moderation'].forEach(k => {
+          document.getElementById('admin-sub-' + k).classList.toggle('hidden', k !== sub);
+        });
+      });
+    });
+
+    function buildSeries(orders, ledger, daysCount) {
+      const a = getAnalytics();
+      const today = new Date();
+      const rows = [];
+      for (let i = daysCount - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const dayOrders = (orders || []).filter(o => (o.created_at || '').slice(0, 10) === key);
+        const paidOrders = dayOrders.filter(o => o.status === 'PAID');
+        const gross = paidOrders.reduce((s, o) => s + Number(o.total_aoa || 0), 0);
+        const pending = dayOrders.filter(o => o.status !== 'PAID').reduce((s, o) => s + Number(o.total_aoa || 0), 0);
+        const comm = (ledger || []).filter(r => {
+          const ord = (orders || []).find(o => o.id === r.order_id);
+          return ord && (ord.created_at || '').slice(0, 10) === key;
+        }).reduce((s, r) => s + Number(r.commission_aoa || 0), 0);
+        const vInfo = a.days[key] || { visits: 0, catClicks: 0 };
+        rows.push({
+          day: key,
+          ordersCount: dayOrders.length,
+          gross,
+          pending,
+          comm,
+          net: Math.max(0, gross - comm),
+          visits: vInfo.visits,
+          catClicks: vInfo.catClicks
+        });
+      }
+      return { rows, analytics: a };
+    }
+
+    function renderBars(containerId, items, valueFn, labelFn, cls = '') {
+      const maxVal = Math.max(1, ...items.map(valueFn));
+      document.getElementById(containerId).innerHTML = items.map(it => {
+        const v = valueFn(it);
+        const pct = Math.round((v / maxVal) * 100);
+        return `<div class="bar-row">
+          <span class="muted">${it.day || it.name}</span>
+          <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
+          <strong style="text-align:right;font-size:0.84rem;">${labelFn(it)}</strong>
+        </div>`;
+      }).join('') || '<p class="muted">Sem dados no período.</p>';
+    }
+
+    async function fetchAdminMetricsData() {
+      const [{ data: orders }, { data: ledger }, { data: stores }, { data: allProds }] = await Promise.all([
+        sb.from('orders').select('*').order('created_at', { ascending: false }),
+        sb.from('commission_ledger').select('*'),
+        sb.from('stores').select('*').order('created_at', { ascending: false }),
+        sb.from('products').select('*').order('created_at', { ascending: false })
+      ]);
+      return { orders: orders || [], ledger: ledger || [], stores: stores || [], allProds: allProds || [] };
+    }
+
+    async function loadDashboard() {
+      if (!sb || currentProfile?.role !== 'ADMIN') return;
+      const daysCount = Number(document.getElementById('dashRange')?.value || 7);
+      const { orders, ledger } = await fetchAdminMetricsData();
+      const { rows, analytics } = buildSeries(orders, ledger, daysCount);
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayRow = rows.find(r => r.day === todayKey) || { gross: 0, net: 0, visits: 0 };
+      const totalVisits = rows.reduce((s, r) => s + r.visits, 0);
+      const totalClicks = Object.values(analytics.cats || {}).reduce((s, n) => s + Number(n || 0), 0);
+      const totalOrders = rows.reduce((s, r) => s + r.ordersCount, 0);
+      const totalNet = rows.reduce((s, r) => s + r.net, 0);
+
+      document.getElementById('dashMovToday').textContent = fmt(todayRow.gross);
+      document.getElementById('dashCashFlow').textContent = fmt(totalNet);
+      document.getElementById('dashVisits').textContent = totalVisits;
+      document.getElementById('dashReach').textContent = totalVisits + totalClicks;
+      document.getElementById('dashConv').textContent = totalVisits ? ((totalOrders / totalVisits) * 100).toFixed(1) + '%' : '0%';
+
+      renderBars('dashDailyBars', rows, r => r.gross + r.pending, r => fmt(r.gross), 'ok');
+      const sourceItems = Object.entries(analytics.sources || {}).map(([name, val]) => ({ name, val }));
+      renderBars('dashChannelBars', sourceItems, s => s.val, s => `${s.val} visitas`);
+
+      document.getElementById('dashCashBody').innerHTML = orders.slice(0, 25).map(o => {
+        const led = ledger.find(l => l.order_id === o.id);
+        const gross = Number(o.total_aoa || 0);
+        const comm = Number(led?.commission_aoa || 0);
+        const net = o.status === 'PAID' ? Math.max(0, gross - comm) : 0;
+        return `<tr>
+          <td>${(o.created_at || '').slice(0, 10) || '-'}</td>
+          <td>${o.payment_ref || o.id.slice(0, 8)}</td>
+          <td>${fmt(gross)}</td>
+          <td>${fmt(comm)}</td>
+          <td><strong style="color:#4ade80;">${fmt(net)}</strong></td>
+          <td>${o.status}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="muted">Sem lançamentos no fluxo de caixa.</td></tr>';
+    }
+
+    document.getElementById('dashRange')?.addEventListener('change', loadDashboard);
+    document.getElementById('exportDashCsvBtn')?.addEventListener('click', async () => {
+      if (!sb || currentProfile?.role !== 'ADMIN') return;
+      const { orders, ledger } = await fetchAdminMetricsData();
+      const { rows } = buildSeries(orders, ledger, Number(document.getElementById('dashRange')?.value || 7));
+      const csv = ['data,pedidos,movimentacao_aprovada_aoa,pendente_aoa,comissao_aoa,fluxo_liquido_aoa,visitas,cliques_categoria']
+        .concat(rows.map(r => `${r.day},${r.ordersCount},${r.gross},${r.pending},${r.comm},${r.net},${r.visits},${r.catClicks}`))
+        .join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'kambamarket-dashboard.csv'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    trackVisit('');
+    loadCatalog();
+  </script>
+</body>
+</html>
