@@ -674,6 +674,17 @@
       let confirmResolver = null;
 
       const fmtKz = (n) => Number(n || 0).toLocaleString('pt-AO') + ' Kz';
+      const catIcon = (cat) => ({
+        'Produtos da Terra': '🌽',
+        'Agricultura': '🚜',
+        'Eletrónicos': '📱',
+        'Moda': '👕',
+        'Casa': '🍲',
+        'Beleza': '🧴',
+        'Serviços': '🛠️',
+        'Outros': '📦'
+      }[cat] || '📦');
+
       const toast = (msg) => {
         const el = document.getElementById('toast');
         el.textContent = msg;
@@ -787,7 +798,10 @@
           const ratingHtml = p.rating_avg ? `⭐ ${Number(p.rating_avg).toFixed(1)} (${p.rating_count || 1})` : (verified ? '✓ Loja verificada' : 'Loja parceira');
           return `<article class="p-card">
             <div class="p-img-wrap" onclick="openProductDetail('${p.id}')">
-              <img class="p-img" src="${p.image_url || 'logo.png'}" alt="${p.name}" onerror="this.src='logo.png'" />
+              ${p.image_url
+                ? `<img class="p-img" src="${p.image_url}" alt="${p.name}" onerror="this.onerror=null;this.replaceWith(Object.assign(document.createElement('div'),{className:'p-img',style:'display:flex;align-items:center;justify-content:center;font-size:2.2rem;background:#E2E8F0;color:#475569;',textContent:'${catIcon(p.category)}'}));" />`
+                : `<div class="p-img" style="display:flex;align-items:center;justify-content:center;font-size:2.2rem;background:#E2E8F0;color:#475569;">${catIcon(p.category)}</div>`
+              }
             </div>
             <div class="p-body">
               <div class="p-title" onclick="openProductDetail('${p.id}')">${p.name}</div>
@@ -808,7 +822,9 @@
         activeDetailProduct = p;
         const st = storesMap[p.store_id];
         document.getElementById('detailTitle').textContent = p.name;
-        document.getElementById('detailImg').src = p.image_url || 'logo.png';
+        const dImg = document.getElementById('detailImg');
+        dImg.onerror = () => { dImg.onerror = null; dImg.src = 'logo.png'; };
+        dImg.src = p.image_url || 'logo.png';
         document.getElementById('detailPrice').textContent = fmtKz(p.price_aoa);
         document.getElementById('detailMeta').textContent = `${st?.name || 'KambaMarket'} • ${st?.province || 'Angola'} • Stock: ${p.stock ?? 0}`;
         document.getElementById('detailDesc').textContent = p.description || 'Produto disponível no marketplace nacional KambaMarket.';
@@ -832,11 +848,13 @@
       async function loadCatalog() {
         if (!sb) return toast('Supabase não configurado.');
         try {
-          const [{ data: stores, error: stErr }, { data: prods, error }] = await Promise.all([
-            sb.from('stores').select('id, name, province, kyb_status, whatsapp'),
+          const [stRes, prRes] = await Promise.all([
+            sb.from('stores').select('id, name, province, kyb_status'),
             sb.from('products').select('*').eq('is_active', true).order('created_at', { ascending: false })
           ]);
-          if (error || stErr) throw (error || stErr);
+          if (prRes.error) throw prRes.error;
+          const stores = stRes.error ? [] : (stRes.data || []);
+          const prods = prRes.data || [];
           storesMap = Object.fromEntries((stores || []).map(s => [s.id, s]));
           products = prods || [];
           renderProducts();
@@ -1072,7 +1090,7 @@
         const { error } = await sb.from('stores').update({
           name: document.getElementById('editStoreName').value.trim() || currentStore.name,
           province: document.getElementById('editStoreProvince').value.trim() || currentStore.province,
-          whatsapp: document.getElementById('editStoreWhatsapp').value.trim() || null
+
         }).eq('id', currentStore.id);
         if (error) return toast(error.message);
         toast('Dados da loja atualizados.');
@@ -1094,7 +1112,7 @@
           owner_id: currentUser.id, name,
           nif: document.getElementById('storeNif').value.trim(),
           province: document.getElementById('storeProvince').value.trim() || 'Luanda',
-          whatsapp: document.getElementById('storeWhatsapp').value.trim() || null,
+
           kyb_status: 'PENDING'
         });
         if (error) return toast(error.message);
