@@ -322,12 +322,12 @@
       display: flex; align-items: center; gap: 8px;
     }
 
-    /* ASSISTENTE KAMBA IA */
+    /* APOIO AO CLIENTE */
     .ia-fab {
       position: fixed; right: 16px; bottom: 82px; z-index: 42;
       width: 50px; height: 50px; border-radius: 999px;
       background: var(--red); color: #fff; border: 2px solid var(--gold);
-      font-weight: 900; font-size: 0.85rem;
+      font-weight: 900; font-size: 1.35rem; display: inline-flex; align-items: center; justify-content: center;
       box-shadow: 0 10px 24px rgba(0,0,0,0.5);
     }
     @media (min-width: 900px) { .ia-fab { bottom: 20px; } }
@@ -615,10 +615,10 @@
     </div>
   </div>
 
-  <!-- KAMBA IA -->
+  <!-- APOIO AO CLIENTE -->
   <div id="iaDrawer" class="ia-drawer hidden">
     <div class="ia-head">
-      <strong style="color:var(--gold);">Kamba IA</strong>
+      <strong style="color:var(--gold);">🎧 Apoio ao Cliente</strong>
       <button type="button" class="btn-ghost btn-sm" id="closeIaBtn">✕</button>
     </div>
     <div class="ia-msgs" id="iaMsgs"></div>
@@ -632,7 +632,7 @@
       <button type="submit" class="btn-gold btn-sm">Enviar</button>
     </form>
   </div>
-  <button type="button" class="ia-fab" id="iaBtn" title="Kamba IA">IA</button>
+  <button type="button" class="ia-fab" id="iaBtn" title="Apoio ao Cliente">🎧</button>
 
   <!-- MODAL AUTH -->
   <div id="authModal" class="modal-backdrop hidden">
@@ -1081,7 +1081,7 @@
         toast('Produto excluído.'); loadAdminArea(); loadCatalog();
       };
 
-      // Kamba IA
+      // Apoio ao Cliente
       const iaDrawer = document.getElementById('iaDrawer');
       const iaMsgs = document.getElementById('iaMsgs');
       const addIaMsg = (txt, who = 'bot') => {
@@ -1103,7 +1103,7 @@
       document.getElementById('iaBtn').onclick = () => {
         const open = iaDrawer.classList.contains('hidden');
         iaDrawer.classList.toggle('hidden', !open);
-        if (open && !iaMsgs.childElementCount) addIaMsg('Olá! Sou a Kamba IA. Em que posso ajudar hoje?');
+        if (open && !iaMsgs.childElementCount) addIaMsg('Olá! Sou o Apoio ao Cliente. Em que posso ajudar hoje?');
       };
       document.getElementById('closeIaBtn').onclick = () => iaDrawer.classList.add('hidden');
       document.querySelectorAll('[data-ia-q]').forEach(b => b.onclick = () => { addIaMsg(b.dataset.iaQ, 'user'); replyIa(b.dataset.iaQ); });
