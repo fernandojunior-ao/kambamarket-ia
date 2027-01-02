@@ -496,6 +496,7 @@
       <div class="panel">
         <h2>Minha Conta</h2>
         <p id="profileSummary" class="muted" style="margin:8px 0 14px;">Visitante — inicia sessão para comprar, vender e acompanhar pedidos.</p>
+        <div id="backendHealth" class="muted" style="margin:-6px 0 12px;font-size:0.78rem;">Backend: a verificar ligação...</div>
         <div class="row">
           <button type="button" class="btn-gold" id="profLoginBtn">Entrar / Criar conta</button>
           <button type="button" class="btn-ghost hidden" id="profSellerBtn" data-tab="seller">Área do Vendedor</button>
@@ -1291,7 +1292,10 @@
         try {
           const path = `${currentUser.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
           const { error } = await sb.storage.from('order-proofs').upload(path, file, { upsert: false });
-          if (error) return typed || `upload-pendente:${file.name}`;
+          if (error) {
+            toast('Aviso: comprovativo não subiu para o Storage (' + error.message + ').');
+            return typed || `upload-pendente:${file.name}`;
+          }
           const signed = await sb.storage.from('order-proofs').createSignedUrl(path, 60 * 60 * 24 * 7);
           if (!signed.error && signed.data?.signedUrl) return signed.data.signedUrl;
           const { data } = sb.storage.from('order-proofs').getPublicUrl(path);
@@ -1549,13 +1553,10 @@
       }
 
       window.approveOrder = async (id) => {
-        const { data: o } = await sb.from('orders').select('*').eq('id', id).single();
-        if (!o) return;
-        const comm = (o.items || []).reduce((s, it) => s + Math.round(Number(it.price_aoa) * Number(it.qty) * (COMMISSION_RATES[it.category] ?? 0.08)), 0);
-        const { error } = await sb.from('orders').update({ status: 'PAID' }).eq('id', id);
-        if (error) return toast(error.message);
-        await sb.from('commission_ledger').insert({ order_id: id, gross_aoa: o.total_aoa, commission_aoa: comm, seller_net_aoa: Math.max(0, Number(o.total_aoa) - comm) });
-        toast('Pedido aprovado!'); loadAdminArea();
+        const { data, error } = await sb.rpc('approve_order_and_settle', { p_order_id: id });
+        if (error) return toast('Falha ao aprovar: ' + error.message);
+        toast(data?.status === 'ALREADY_PAID' ? 'Pedido já estava pago.' : 'Pedido aprovado, estoque atualizado e comissão registada!');
+        loadAdminArea();
       };
       window.setStoreKyb = async (id, status) => {
         const { error } = await sb.from('stores').update({ kyb_status: status }).eq('id', id);
@@ -1674,6 +1675,12 @@
       if (footerCartBtn) footerCartBtn.onclick = openCart;
 
       syncScopeUI();
+      (async () => {
+        const el = document.getElementById('backendHealth');
+        if (!sb) { if (el) el.textContent = 'Backend: Supabase não configurado.'; return; }
+        const { error } = await sb.from('products').select('id', { head: true, count: 'exact' });
+        if (el) el.textContent = error ? ('Backend: aviso (' + error.message + ')') : 'Backend: Supabase conectado e RLS ativo.';
+      })();
       loadCatalog();
     })();
   </script>
