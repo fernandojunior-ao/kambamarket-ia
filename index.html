@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KambaMarket — Feira &amp; Marketplace Nacional</title>
+  <title>Kubiku Shop — Feira &amp; Marketplace Nacional</title>
   <meta name="description" content="Compra e venda de produtos nacionais, alimentos, moda e eletrónicos em Angola com lojas verificadas e apoio ao cliente." />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -258,10 +258,17 @@
     /* APOIO AO CLIENTE */
     .ia-fab {
       position: fixed; right: 16px; bottom: 82px; z-index: 42;
-      width: 50px; height: 50px; border-radius: 999px;
+      width: 54px; height: 54px; border-radius: 999px; padding: 0; overflow: hidden;
       background: var(--red); color: #fff; border: 2px solid var(--gold);
       font-weight: 900; font-size: 1.35rem; display: inline-flex; align-items: center; justify-content: center;
       box-shadow: 0 10px 24px rgba(0,0,0,0.5);
+    }
+    .ia-fab img {
+      width: 100%; height: 100%; object-fit: cover; border-radius: 999px; display: block;
+    }
+    .ia-avatar {
+      width: 28px; height: 28px; border-radius: 999px; object-fit: cover;
+      border: 1.5px solid var(--gold); flex-shrink: 0;
     }
     @media (min-width: 900px) { .ia-fab { bottom: 20px; } }
     .ia-drawer {
@@ -303,9 +310,9 @@
         <div class="brand-group">
           <button type="button" class="menu-btn" id="openDrawerBtn" aria-label="Menu">☰</button>
           <a href="#" class="brand" data-tab="market">
-            <img src="logo.png" alt="KambaMarket" onerror="this.style.display='none'" />
+            <img src="logo.png" alt="Kubiku Shop" onerror="this.style.display='none'" />
             <div>
-              <div class="brand-title">Kamba<em>Market</em></div>
+              <div class="brand-title">Kubiku <em>Shop</em></div>
               <div class="brand-sub">Feira &amp; Marketplace Nacional</div>
             </div>
           </a>
@@ -544,7 +551,7 @@
   <div id="drawerBackdrop" class="drawer-backdrop hidden">
     <div class="drawer-panel">
       <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-        <strong style="color:var(--gold);">KambaMarket</strong>
+        <strong style="color:var(--gold);">Kubiku Shop</strong>
         <button type="button" class="btn-ghost btn-sm" id="closeDrawerBtn">✕</button>
       </div>
       <button type="button" class="drawer-link" data-tab="market">🏠 Início</button>
@@ -559,21 +566,26 @@
   <!-- APOIO AO CLIENTE -->
   <div id="iaDrawer" class="ia-drawer hidden">
     <div class="ia-head">
-      <strong style="color:var(--gold);">🎧 Apoio ao Cliente</strong>
+      <div class="row" style="gap:8px;">
+        <img class="ia-avatar" src="apoio-samakaka.jpg" alt="Apoio ao Cliente" onerror="this.style.display='none'" />
+        <strong style="color:var(--gold);">Apoio ao Cliente</strong>
+      </div>
       <button type="button" class="btn-ghost btn-sm" id="closeIaBtn">✕</button>
     </div>
     <div class="ia-msgs" id="iaMsgs"></div>
     <div class="ia-chips">
-      <button type="button" class="ia-chip" data-ia-q="Alimentos">Alimentos</button>
-      <button type="button" class="ia-chip" data-ia-q="Como pagar?">Como pagar?</button>
-      <button type="button" class="ia-chip" data-ia-q="Meus pedidos">Meus pedidos</button>
+      <button type="button" class="ia-chip" data-ia-q="Como publico um anúncio?">Como publico um anúncio?</button>
+      <button type="button" class="ia-chip" data-ia-q="Como compro um artigo?">Como compro um artigo?</button>
+      <button type="button" class="ia-chip" data-ia-q="Como funciona o pagamento?">Como funciona o pagamento?</button>
+      <button type="button" class="ia-chip" data-ia-q="Como evito burlas?">Como evito burlas?</button>
+      <button type="button" class="ia-chip" data-ia-q="Quais são os planos?">Quais são os planos?</button>
     </div>
     <form class="ia-form" id="iaForm">
       <input id="iaInput" type="text" placeholder="Procura produto ou ajuda..." />
       <button type="submit" class="btn-gold btn-sm">Enviar</button>
     </form>
   </div>
-  <button type="button" class="ia-fab" id="iaBtn" title="Apoio ao Cliente">🎧</button>
+  <button type="button" class="ia-fab" id="iaBtn" title="Apoio ao Cliente"><img src="apoio-samakaka.jpg" alt="Apoio ao Cliente" onerror="this.replaceWith('🎧')" /></button>
 
   <!-- MODAL DETALHE DO PRODUTO -->
   <div id="detailModal" class="modal-backdrop hidden">
@@ -599,7 +611,7 @@
   <div id="authModal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="row" style="justify-content:space-between;">
-        <h3 id="authTitle">Entrar no KambaMarket</h3>
+        <h3 id="authTitle">Entrar no Kubiku Shop</h3>
         <button type="button" class="btn-ghost btn-sm" id="closeAuthBtn">✕</button>
       </div>
       <input id="authName" class="hidden" placeholder="Nome completo" />
@@ -632,8 +644,9 @@
       </select>
       <input id="deliveryAddr" placeholder="Endereço / Município de entrega" />
       <input id="paymentRef" placeholder="Referência de pagamento (mín. 4 chars para IBAN/Express)" />
+      <label class="muted" for="paymentProofFile" style="font-size:0.8rem;">Digitalizar / fotografar ou anexar comprovativo (imagem ou PDF):</label>
       <input id="paymentProofUrl" placeholder="Link do comprovativo (opcional, ou anexo abaixo)" />
-      <input id="paymentProofFile" type="file" accept="image/*,.pdf" />
+      <input id="paymentProofFile" type="file" accept="image/*,.pdf" capture="environment" />
       <div class="row">
         <button type="button" class="btn-red" id="checkoutBtn" style="flex:1;">Finalizar Pedido</button>
         <button type="button" class="btn-ghost" id="checkoutWaBtn">Enviar no WhatsApp</button>
@@ -806,7 +819,7 @@
             <div class="p-body">
               <div class="p-title" onclick="openProductDetail('${p.id}')">${p.name}</div>
               <div class="p-meta">📍 ${st?.province || 'Angola'} • Stock: ${p.stock ?? 0} ${verified ? '<span class="kyb-tag">KYB</span>' : ''}</div>
-              <div class="p-rating">${ratingHtml} • ${st?.name || 'KambaMarket'}</div>
+              <div class="p-rating">${ratingHtml} • ${st?.name || 'Kubiku Shop'}</div>
               <div class="p-footer">
                 <span class="p-price">${fmtKz(p.price_aoa)}</span>
                 <button type="button" class="p-add" onclick="addToCart('${p.id}')" aria-label="Adicionar">🛒</button>
@@ -826,8 +839,8 @@
         dImg.onerror = () => { dImg.onerror = null; dImg.src = 'logo.png'; };
         dImg.src = p.image_url || 'logo.png';
         document.getElementById('detailPrice').textContent = fmtKz(p.price_aoa);
-        document.getElementById('detailMeta').textContent = `${st?.name || 'KambaMarket'} • ${st?.province || 'Angola'} • Stock: ${p.stock ?? 0}`;
-        document.getElementById('detailDesc').textContent = p.description || 'Produto disponível no marketplace nacional KambaMarket.';
+        document.getElementById('detailMeta').textContent = `${st?.name || 'Kubiku Shop'} • ${st?.province || 'Angola'} • Stock: ${p.stock ?? 0}`;
+        document.getElementById('detailDesc').textContent = p.description || 'Produto disponível no marketplace nacional Kubiku Shop.';
         document.getElementById('detailModal').classList.remove('hidden');
       };
       document.getElementById('closeDetailBtn').onclick = () => document.getElementById('detailModal').classList.add('hidden');
@@ -841,7 +854,7 @@
         const st = storesMap[activeDetailProduct.store_id];
         const phone = (st?.whatsapp || '').replace(/\D/g, '');
         const base = phone ? `https://wa.me/${phone}` : WA_FALLBACK;
-        const msg = encodeURIComponent(`Olá! Tenho interesse em "${activeDetailProduct.name}" (${fmtKz(activeDetailProduct.price_aoa)}) no KambaMarket.`);
+        const msg = encodeURIComponent(`Olá! Tenho interesse em "${activeDetailProduct.name}" (${fmtKz(activeDetailProduct.price_aoa)}) no Kubiku Shop.`);
         window.open(`${base}?text=${msg}`, '_blank');
       };
 
@@ -948,7 +961,7 @@
       document.getElementById('closeAuthBtn').onclick = () => document.getElementById('authModal').classList.add('hidden');
       document.getElementById('toggleAuthBtn').onclick = () => {
         isRegister = !isRegister;
-        document.getElementById('authTitle').textContent = isRegister ? 'Criar conta' : 'Entrar no KambaMarket';
+        document.getElementById('authTitle').textContent = isRegister ? 'Criar conta' : 'Entrar no Kubiku Shop';
         document.getElementById('authName').classList.toggle('hidden', !isRegister);
         document.getElementById('authRole').classList.toggle('hidden', !isRegister);
         document.getElementById('submitAuthBtn').textContent = isRegister ? 'Criar conta' : 'Entrar';
@@ -1033,7 +1046,7 @@
           if (openWhatsapp) {
             const firstWa = (cart.find(i => i.store_whatsapp)?.store_whatsapp || '').replace(/\D/g, '');
             const targetWa = firstWa ? `https://wa.me/${firstWa}` : WA_FALLBACK;
-            const msg = encodeURIComponent(`Olá! Novo pedido KambaMarket: ${fmtKz(total_aoa)} (frete ${fmtKz(shipping)}) | Pagamento: ${method} | Ref: ${ref || 'MANUAL'}${addr ? ' | Entrega: ' + addr : ''}${proofUrl ? ' | Comprovativo: ' + proofUrl : ''}`);
+            const msg = encodeURIComponent(`Olá! Novo pedido Kubiku Shop: ${fmtKz(total_aoa)} (frete ${fmtKz(shipping)}) | Pagamento: ${method} | Ref: ${ref || 'MANUAL'}${addr ? ' | Entrega: ' + addr : ''}${proofUrl ? ' | Comprovativo: ' + proofUrl : ''}`);
             window.open(`${targetWa}?text=${msg}`, '_blank');
           }
           cart = [];
@@ -1090,7 +1103,7 @@
         const { error } = await sb.from('stores').update({
           name: document.getElementById('editStoreName').value.trim() || currentStore.name,
           province: document.getElementById('editStoreProvince').value.trim() || currentStore.province,
-
+          whatsapp: document.getElementById('editStoreWhatsapp').value.trim() || currentStore.whatsapp || null
         }).eq('id', currentStore.id);
         if (error) return toast(error.message);
         toast('Dados da loja atualizados.');
@@ -1112,7 +1125,7 @@
           owner_id: currentUser.id, name,
           nif: document.getElementById('storeNif').value.trim(),
           province: document.getElementById('storeProvince').value.trim() || 'Luanda',
-
+          whatsapp: document.getElementById('storeWhatsapp').value.trim() || null,
           kyb_status: 'PENDING'
         });
         if (error) return toast(error.message);
@@ -1173,7 +1186,7 @@
         const { orders } = await fetchAdminData();
         const csv = ['data,cliente,ref,total_kz,estado'].concat(orders.map(o => `${(o.created_at||'').slice(0,10)},"${o.buyer_name||''}",${o.payment_ref||''},${o.total_aoa},${o.status}`)).join('\n');
         const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-        const a = document.createElement('a'); a.href = url; a.download = 'kambamarket-relatorio.csv'; a.click();
+        const a = document.createElement('a'); a.href = url; a.download = 'kubikushop-relatorio.csv'; a.click();
         URL.revokeObjectURL(url);
       };
 
@@ -1247,6 +1260,21 @@
       };
       const replyIa = (q) => {
         const s = norm(q);
+        if (s.includes('anuncio') || s.includes('publico') || s.includes('vender')) {
+          return addIaMsg('Para publicar um anúncio: inicia sessão como Vendedor, cria a tua loja (se ainda não tiveres) em "Minha Loja" e preenche os dados em "Publicar Produto". Novos produtos passam por aprovação do Administrador.');
+        }
+        if (s.includes('compro') || s.includes('artigo') || s.includes('comprar')) {
+          return addIaMsg('Para comprar um artigo: escolhe o produto no catálogo, clica em 🛒 para adicionar ao carrinho, abre o Carrinho, confirma o frete e finaliza o pedido ou envia pelo WhatsApp.');
+        }
+        if (s.includes('pagamento') || s.includes('pag') || s.includes('iban') || s.includes('express')) {
+          return addIaMsg('No Carrinho podes escolher Multicaixa Express, Transferência IBAN ou combinar via WhatsApp. Informa a referência (mín. 4 caracteres para IBAN/Express) e, se quiseres, anexa ou digitaliza o comprovativo.');
+        }
+        if (s.includes('burla') || s.includes('fraude') || s.includes('seguranca')) {
+          return addIaMsg('Para evitar burlas: prefere lojas com selo KYB verificado, não partilhes códigos OTP/PIN, confirma sempre o IBAN/referência dentro do pedido e guarda o comprovativo até à entrega.');
+        }
+        if (s.includes('plano') || s.includes('comissao') || s.includes('taxa')) {
+          return addIaMsg('Atualmente o registo é gratuito e a plataforma opera por comissão sobre vendas aprovadas (ex.: 6% em Produtos da Terra, 8% em Casa/Beleza, 10% em Moda e 12% em Eletrónicos). Planos pagos adicionais ainda não estão ativos.');
+        }
         const matches = products.filter(p => norm(p.name).includes(s) || norm(p.category).includes(s)).slice(0, 3);
         if (s.includes('alimento') || s.includes('fuba') || s.includes('cafe')) {
           selectedCat = 'Produtos da Terra'; switchTab('market'); renderProducts();
@@ -1257,16 +1285,13 @@
           const lines = matches.map(m => `• ${m.name} — ${fmtKz(m.price_aoa)}`).join('\n');
           return addIaMsg(`Resultados no catálogo:\n${lines}`);
         }
-        if (s.includes('pag') || s.includes('iban') || s.includes('express')) {
-          return addIaMsg('No Carrinho escolhes Multicaixa Express, IBAN ou WhatsApp, informas a referência e podes anexar comprovativo.');
-        }
         if (s.includes('pedido')) { switchTab('orders'); return addIaMsg('Abri os teus pedidos.'); }
-        addIaMsg('Posso procurar produtos reais no catálogo, explicar pagamentos ou abrir os teus pedidos.');
+        addIaMsg('Posso ajudar com anúncios, compras, pagamentos, segurança contra burlas, planos/comissões ou pesquisa no catálogo.');
       };
       document.getElementById('iaBtn').onclick = () => {
         const open = iaDrawer.classList.contains('hidden');
         iaDrawer.classList.toggle('hidden', !open);
-        if (open && !iaMsgs.childElementCount) addIaMsg('Olá! Sou o Apoio ao Cliente. Em que posso ajudar hoje?');
+        if (open && !iaMsgs.childElementCount) addIaMsg('Olá! Sou o Apoio ao Cliente. Posso ajudar?');
       };
       document.getElementById('closeIaBtn').onclick = () => iaDrawer.classList.add('hidden');
       document.querySelectorAll('[data-ia-q]').forEach(b => b.onclick = () => { addIaMsg(b.dataset.iaQ, 'user'); replyIa(b.dataset.iaQ); });
