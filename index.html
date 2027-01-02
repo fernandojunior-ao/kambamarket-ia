@@ -121,10 +121,11 @@
       .search-box { flex: 1; max-width: 680px; }
     }
     .search-box {
-      display: flex; align-items: center; gap: 8px;
+      display: flex; align-items: center; gap: 6px;
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 999px; padding: 4px 14px;
+      border-radius: 999px; padding: 4px 6px 4px 14px;
     }
+    .search-box .btn-sm { border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
     .search-box span { color: var(--muted); font-size: 1rem; }
     .search-box input {
       border: 0; background: transparent; padding: 8px 4px; flex: 1; min-width: 0;
@@ -409,7 +410,9 @@
       <div class="search-wrap">
         <div class="search-box">
           <span>🔍</span>
-          <input id="searchInput" type="search" placeholder="O que procuras hoje?" />
+          <input id="searchInput" type="search" placeholder="O que procuras hoje?" autocomplete="off" />
+          <button type="button" class="btn-ghost btn-sm hidden" id="clearSearchBtn" aria-label="Limpar busca">✕</button>
+          <button type="button" class="btn-gold btn-sm" id="searchSubmitBtn">Procurar</button>
         </div>
         <div class="location-bar">
           <span>📍</span>
@@ -730,20 +733,54 @@
         renderProducts();
       };
       document.getElementById('exploreBtn').onclick = () => document.getElementById('productsGrid').scrollIntoView({ behavior: 'smooth' });
-      document.getElementById('searchInput').oninput = () => renderProducts();
+      const norm = (s) => String(s || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+
+      const searchInputEl = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const searchSubmitBtn = document.getElementById('searchSubmitBtn');
+
+      const runInstantSearch = (scrollToResults = false) => {
+        const hasQuery = searchInputEl.value.trim().length > 0;
+        clearSearchBtn.classList.toggle('hidden', !hasQuery);
+        if (hasQuery && document.getElementById('view-market').classList.contains('hidden')) {
+          switchTab('market');
+        }
+        renderProducts();
+        if (scrollToResults) {
+          document.getElementById('productsGrid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+
+      searchInputEl.addEventListener('input', () => runInstantSearch(false));
+      searchInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runInstantSearch(true);
+        }
+      });
+      searchSubmitBtn.addEventListener('click', () => runInstantSearch(true));
+      clearSearchBtn.addEventListener('click', () => {
+        searchInputEl.value = '';
+        runInstantSearch(false);
+        searchInputEl.focus();
+      });
       document.getElementById('provinceFilter').onchange = () => renderProducts();
       document.getElementById('sortSelect').onchange = () => renderProducts();
 
       function renderProducts() {
-        const q = document.getElementById('searchInput').value.trim().toLowerCase();
+        const q = norm(document.getElementById('searchInput').value);
         const prov = document.getElementById('provinceFilter').value;
         const sort = document.getElementById('sortSelect').value;
 
         let list = products.filter(p => {
           const st = storesMap[p.store_id];
           const matchCat = !selectedCat || p.category === selectedCat || (selectedCat === 'Agricultura' && p.category === 'Produtos da Terra');
-          const matchProv = !prov || !st?.province || st.province === prov || prov === 'Luanda';
-          const matchQ = !q || (p.name || '').toLowerCase().includes(q) || (st?.name || '').toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+          const matchProv = q ? true : (!prov || !st?.province || st.province === prov || prov === 'Luanda');
+          const matchQ = !q || norm(p.name).includes(q) || norm(st?.name).includes(q) || norm(p.category).includes(q) || norm(st?.province).includes(q);
           return matchCat && matchProv && matchQ;
         });
 
