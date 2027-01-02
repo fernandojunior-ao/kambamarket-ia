@@ -396,7 +396,6 @@
           <button type="button" class="btn-ghost btn-sm hidden" id="deskSellerBtn" data-tab="seller">Vendedor</button>
           <button type="button" class="btn-ghost btn-sm hidden" id="deskDashBtn" data-tab="dashboard">Dashboard</button>
           <button type="button" class="btn-ghost btn-sm hidden" id="deskAdminBtn" data-tab="admin">Admin</button>
-          <span class="muted hidden" id="deskUserBadge" style="font-size:0.78rem;padding:0 4px;white-space:nowrap;"></span>
           <button type="button" class="btn-ghost btn-sm hidden" id="deskLogoutBtn">Sair</button>
           <button type="button" class="btn-red btn-sm" id="deskAuthBtn">Entrar</button>
         </nav>
@@ -1122,22 +1121,18 @@
         const logged = !!currentUser;
         document.getElementById('deskAuthBtn').classList.toggle('hidden', logged);
         document.getElementById('deskLogoutBtn').classList.toggle('hidden', !logged);
-        document.getElementById('deskUserBadge').classList.toggle('hidden', !logged);
         document.getElementById('profLoginBtn').classList.toggle('hidden', logged);
         document.getElementById('profLogoutBtn').classList.toggle('hidden', !logged);
         ['deskSellerBtn','deskDashBtn','deskAdminBtn','drwSellerBtn','drwDashBtn','drwAdminBtn','profSellerBtn','profDashBtn','profAdminBtn'].forEach(id => {
           document.getElementById(id).classList.add('hidden');
         });
         if (!logged) {
-          document.getElementById('deskUserBadge').textContent = '';
           document.getElementById('profileSummary').textContent = 'Visitante — inicia sessão para comprar, vender e acompanhar pedidos.';
           return;
         }
         const { data: prof } = await sb.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
         currentProfile = prof;
         const role = prof?.role || 'BUYER';
-        const shortName = (prof?.full_name || currentUser.email || '').split('@')[0];
-        document.getElementById('deskUserBadge').textContent = `${shortName} (${role})`;
         document.getElementById('profileSummary').textContent = `${prof?.full_name || currentUser.email} • Perfil: ${role}`;
         if (['SELLER', 'ADMIN'].includes(role)) {
           ['deskSellerBtn','drwSellerBtn','profSellerBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
