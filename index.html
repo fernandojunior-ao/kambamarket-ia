@@ -256,21 +256,27 @@
     .drawer-link { text-align: left; background: var(--panel); padding: 10px 12px; border-radius: 10px; display: flex; align-items: center; gap: 8px; }
 
     /* APOIO AO CLIENTE */
-    .ia-fab {
+    .ia-fab-wrap {
       position: fixed; right: 16px; bottom: 82px; z-index: 42;
-      width: 54px; height: 54px; border-radius: 999px; padding: 0; overflow: hidden;
-      background: var(--red); color: #fff; border: 2px solid var(--gold);
-      font-weight: 900; font-size: 1.35rem; display: inline-flex; align-items: center; justify-content: center;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.5);
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
     }
-    .ia-fab img {
-      width: 100%; height: 100%; object-fit: cover; border-radius: 999px; display: block;
+    @media (min-width: 900px) { .ia-fab-wrap { bottom: 20px; } }
+    .ia-fab {
+      width: 58px; height: 58px; border-radius: 999px; padding: 0; overflow: hidden;
+      background: var(--red); color: #fff; border: 2.5px solid var(--gold);
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+    }
+    .ia-fab-label {
+      background: var(--dark); color: var(--gold); border: 1px solid rgba(255,205,0,0.65);
+      border-radius: 999px; padding: 2px 8px; font-size: 0.68rem; font-weight: 800;
+      white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.45);
     }
     .ia-avatar {
-      width: 28px; height: 28px; border-radius: 999px; object-fit: cover;
-      border: 1.5px solid var(--gold); flex-shrink: 0;
+      width: 32px; height: 32px; border-radius: 999px; overflow: hidden;
+      border: 1.5px solid var(--gold); flex-shrink: 0; display: inline-flex;
+      align-items: center; justify-content: center; background: var(--red);
     }
-    @media (min-width: 900px) { .ia-fab { bottom: 20px; } }
     .ia-drawer {
       position: fixed; right: 16px; bottom: 140px; z-index: 55;
       width: min(360px, calc(100vw - 32px)); max-height: 68vh;
@@ -567,8 +573,31 @@
   <div id="iaDrawer" class="ia-drawer hidden">
     <div class="ia-head">
       <div class="row" style="gap:8px;">
-        <img class="ia-avatar" src="apoio-samakaka.jpg" alt="Apoio ao Cliente" onerror="this.style.display='none'" />
-        <strong style="color:var(--gold);">Apoio ao Cliente</strong>
+        <span class="ia-avatar"><svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">
+        <circle cx="32" cy="32" r="32" fill="#2A080E"/>
+        <!-- Faixa/turbante samakaka -->
+        <path d="M16 25 Q32 10 48 25 L46 30 Q32 18 18 30 Z" fill="#FFCD00"/>
+        <path d="M20 23 L26 19 M32 17 L32 23 M44 23 L38 19" stroke="#C8102E" stroke-width="2.5"/>
+        <!-- Rosto -->
+        <circle cx="32" cy="31" r="12" fill="#6B3E26"/>
+        <circle cx="28" cy="30" r="1.4" fill="#1A0E0A"/>
+        <circle cx="36" cy="30" r="1.4" fill="#1A0E0A"/>
+        <path d="M28 36 Q32 40 36 36" fill="none" stroke="#FFF4E6" stroke-width="2" stroke-linecap="round"/>
+        <!-- Roupa samakaka -->
+        <path d="M11 64 Q15 45 32 45 Q49 45 53 64 Z" fill="#C8102E"/>
+        <path d="M18 64 L22 48 M26 64 L28 46 M38 64 L36 46 M46 64 L42 48" stroke="#FFCD00" stroke-width="2.4"/>
+        <path d="M14 57 L50 57" stroke="#0F1520" stroke-width="2.2" stroke-dasharray="4 3"/>
+        <!-- Headset call center -->
+        <path d="M17 33 A15 15 0 0 1 47 33" fill="none" stroke="#E2E8F0" stroke-width="3.2"/>
+        <rect x="14" y="28" width="6" height="11" rx="3" fill="#0F1520" stroke="#FFCD00" stroke-width="1.2"/>
+        <rect x="44" y="28" width="6" height="11" rx="3" fill="#0F1520" stroke="#FFCD00" stroke-width="1.2"/>
+        <path d="M46 38 Q42 47 34 47" fill="none" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="33" cy="47" r="2.5" fill="#FFCD00"/>
+      </svg></span>
+        <div>
+          <strong style="color:var(--gold);display:block;line-height:1.1;">Apoio ao Cliente</strong>
+          <span class="muted" style="font-size:0.72rem;">Posso ajudar?</span>
+        </div>
       </div>
       <button type="button" class="btn-ghost btn-sm" id="closeIaBtn">✕</button>
     </div>
@@ -585,7 +614,30 @@
       <button type="submit" class="btn-gold btn-sm">Enviar</button>
     </form>
   </div>
-  <button type="button" class="ia-fab" id="iaBtn" title="Apoio ao Cliente"><img src="apoio-samakaka.jpg" alt="Apoio ao Cliente" onerror="this.replaceWith('🎧')" /></button>
+  <div class="ia-fab-wrap">
+    <button type="button" class="ia-fab" id="iaBtn" title="Apoio ao Cliente"><svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">
+        <circle cx="32" cy="32" r="32" fill="#2A080E"/>
+        <!-- Faixa/turbante samakaka -->
+        <path d="M16 25 Q32 10 48 25 L46 30 Q32 18 18 30 Z" fill="#FFCD00"/>
+        <path d="M20 23 L26 19 M32 17 L32 23 M44 23 L38 19" stroke="#C8102E" stroke-width="2.5"/>
+        <!-- Rosto -->
+        <circle cx="32" cy="31" r="12" fill="#6B3E26"/>
+        <circle cx="28" cy="30" r="1.4" fill="#1A0E0A"/>
+        <circle cx="36" cy="30" r="1.4" fill="#1A0E0A"/>
+        <path d="M28 36 Q32 40 36 36" fill="none" stroke="#FFF4E6" stroke-width="2" stroke-linecap="round"/>
+        <!-- Roupa samakaka -->
+        <path d="M11 64 Q15 45 32 45 Q49 45 53 64 Z" fill="#C8102E"/>
+        <path d="M18 64 L22 48 M26 64 L28 46 M38 64 L36 46 M46 64 L42 48" stroke="#FFCD00" stroke-width="2.4"/>
+        <path d="M14 57 L50 57" stroke="#0F1520" stroke-width="2.2" stroke-dasharray="4 3"/>
+        <!-- Headset call center -->
+        <path d="M17 33 A15 15 0 0 1 47 33" fill="none" stroke="#E2E8F0" stroke-width="3.2"/>
+        <rect x="14" y="28" width="6" height="11" rx="3" fill="#0F1520" stroke="#FFCD00" stroke-width="1.2"/>
+        <rect x="44" y="28" width="6" height="11" rx="3" fill="#0F1520" stroke="#FFCD00" stroke-width="1.2"/>
+        <path d="M46 38 Q42 47 34 47" fill="none" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="33" cy="47" r="2.5" fill="#FFCD00"/>
+      </svg></button>
+    <span class="ia-fab-label">Posso ajudar?</span>
+  </div>
 
   <!-- MODAL DETALHE DO PRODUTO -->
   <div id="detailModal" class="modal-backdrop hidden">
