@@ -3,407 +3,498 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KambaMarket IA — Feira & Marketplace Nacional</title>
+  <title>KambaMarket IA v5.0 — Feira & Marketplace Nacional</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --red: #C8102E;
-      --dark: #0B0F17;
-      --panel: #131A26;
+      --red-dark: #9B0B23;
+      --dark: #070A10;
+      --surface: #0F1520;
+      --panel: #151D2B;
+      --panel-hover: #1B2538;
       --gold: #FFCD00;
+      --gold-soft: rgba(255, 205, 0, 0.14);
       --text: #F4F6FA;
-      --muted: #9AA6B8;
-      --border: rgba(255, 255, 255, 0.12);
+      --muted: #94A3B8;
+      --border: rgba(255, 255, 255, 0.10);
       --ok: #22C55E;
+      --card-light: #FFFFFF;
+      --card-text: #0F172A;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    html, body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       background: var(--dark);
       color: var(--text);
       line-height: 1.45;
+      overflow-x: hidden;
     }
+    body { padding-bottom: 78px; }
+    @media (min-width: 900px) { body { padding-bottom: 24px; } }
 
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: rgba(11, 15, 23, 0.97);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .topbar {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 10px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--text);
-    }
-
-    .brand img {
-      width: 42px;
-      height: 42px;
-      border-radius: 999px;
-      object-fit: cover;
-      border: 2px solid var(--gold);
-      background: #1a2232;
-    }
-
-    .brand-title { font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
-    .brand-title em { color: var(--gold); font-style: normal; }
-    .ver-pill {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--gold);
-      background: rgba(255, 205, 0, 0.14);
-      border: 1px solid rgba(255, 205, 0, 0.35);
-      padding: 1px 6px;
-      border-radius: 999px;
-    }
-    .brand-sub { font-size: 0.76rem; color: var(--muted); }
-
-    .search-bar {
-      display: flex;
-      flex: 1 1 360px;
-      max-width: 540px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .search-bar select, .search-bar input {
-      border: 0;
-      background: transparent;
-      color: var(--text);
-      padding: 9px 11px;
-      font: inherit;
-      outline: none;
-    }
-
-    .search-bar select { border-right: 1px solid var(--border); max-width: 155px; }
-    .search-bar input { flex: 1; min-width: 120px; }
-
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
+    a { color: inherit; text-decoration: none; }
     button, input, select, textarea {
       font: inherit;
       color: var(--text);
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 12px;
+      border-radius: 10px;
+      padding: 9px 12px;
+      outline: none;
     }
-
-    button { cursor: pointer; font-weight: 600; }
-    .btn-gold { background: var(--gold); color: var(--dark); border-color: var(--gold); }
-    .btn-red { background: var(--red); border-color: var(--red); color: #fff; }
-    .btn-ok { background: var(--ok); border-color: var(--ok); color: var(--dark); }
-    .btn-ghost { background: var(--panel); }
-    .btn-sm { padding: 5px 10px; font-size: 0.82rem; border-radius: 7px; }
-
-    .catbar { border-top: 1px solid var(--border); background: #0e131d; }
-    .catbar-inner {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 8px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .cat-btn {
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 0.86rem;
-      background: transparent;
-      border: 1px solid transparent;
-    }
-    .cat-btn.active { background: var(--red); border-color: var(--red); color: #fff; }
-    .cat-btn.feira.active { background: var(--gold); color: var(--dark); border-color: var(--gold); }
-
-    .hero {
-      background: linear-gradient(120deg, rgba(200, 16, 46, 0.34), rgba(11, 15, 23, 0.96) 55%),
-                  radial-gradient(circle at 85% 20%, rgba(255, 205, 0, 0.16), transparent 45%);
-      border-bottom: 1px solid var(--border);
-      padding: 28px 18px;
-    }
-
-    .hero-grid {
-      max-width: 1280px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1.45fr 0.85fr;
-      gap: 20px;
-      align-items: center;
-    }
-    @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
-
-    .launch-pill {
-      display: inline-flex;
-      gap: 8px;
-      align-items: center;
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: rgba(200, 16, 46, 0.25);
-      border: 1px solid rgba(255, 205, 0, 0.45);
-      color: var(--gold);
-      margin-bottom: 12px;
-    }
-
-    .hero h1 { font-size: clamp(1.6rem, 3.3vw, 2.5rem); line-height: 1.15; margin-bottom: 10px; }
-    .hero h1 span { color: var(--gold); }
-    .hero p { color: var(--muted); max-width: 620px; }
-
-    .pulse-card {
-      background: rgba(19, 26, 38, 0.92);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-    }
-    .pulse-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.8rem; letter-spacing: 0.04em; color: var(--muted); }
-    .live-dot { color: var(--ok); font-weight: 700; }
-
-    .pulse-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .stat-box { background: var(--dark); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin: 12px 0; }
-    .subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-    .subtab-btn { background: var(--dark); border: 1px solid var(--border); padding: 7px 14px; border-radius: 8px; font-size: 0.86rem; }
-    .subtab-btn.active { background: var(--gold); color: var(--dark); border-color: var(--gold); }
-    .bar-row { display: grid; grid-template-columns: 95px 1fr 125px; gap: 10px; align-items: center; margin: 8px 0; font-size: 0.85rem; }
-    .bar-track { background: var(--dark); border: 1px solid var(--border); border-radius: 999px; height: 14px; overflow: hidden; }
-    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); border-radius: 999px; }
-    .bar-fill.ok { background: linear-gradient(90deg, #16a34a, #4ade80); }
-    .stat-num { font-size: 1.35rem; font-weight: 800; }
-    .stat-num.red { color: #ff4d6a; }
-    .stat-num.gold { color: var(--gold); }
-    .stat-lbl { font-size: 0.75rem; color: var(--muted); }
-
-    main { max-width: 1280px; margin: 22px auto 80px; padding: 0 18px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 16px; }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .card img { width: 100%; height: 155px; object-fit: cover; border-radius: 8px; background: #0e141f; }
-    .badge { font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; background: rgba(255, 205, 0, 0.14); color: var(--gold); width: fit-content; }
-    .status-pill { font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; display: inline-block; }
-    .status-ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
-    .status-wait { background: rgba(255, 205, 0, 0.16); color: var(--gold); border: 1px solid rgba(255, 205, 0, 0.35); }
-    .status-rej { background: rgba(200, 16, 46, 0.22); color: #ff6b81; border: 1px solid rgba(200, 16, 46, 0.45); }
-
-    .price { font-size: 1.08rem; font-weight: 800; color: var(--gold); }
-    .muted { color: var(--muted); font-size: 0.88rem; }
-    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; overflow-x: auto; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button { cursor: pointer; font-weight: 600; transition: opacity .15s, transform .1s, background .15s; }
+    button:active { transform: scale(0.98); }
+    .btn-gold { background: var(--gold); color: #0B0F17; border-color: var(--gold); }
+    .btn-red { background: var(--red); color: #fff; border-color: var(--red); }
+    .btn-ok { background: var(--ok); color: #07130C; border-color: var(--ok); }
+    .btn-ghost { background: var(--panel); color: var(--text); }
+    .btn-sm { padding: 6px 11px; font-size: 0.82rem; border-radius: 8px; }
     .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-
-    .ia-fab {
-      position: fixed;
-      right: 20px;
-      bottom: 20px;
-      width: 54px;
-      height: 54px;
-      border-radius: 999px;
-      background: var(--red);
-      color: #fff;
-      border: 2px solid var(--gold);
-      font-weight: 800;
+    /* HEADER v5.0 — Compacto e mobile-first */
+    header {
+      position: sticky;
+      top: 0;
       z-index: 40;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      background: rgba(7, 10, 16, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
     }
-
-    .ia-drawer {
-      position: fixed;
-      right: 20px;
-      bottom: 84px;
-      width: min(370px, calc(100vw - 32px));
-      max-height: 72vh;
-      background: var(--panel);
-      border: 1px solid rgba(255, 205, 0, 0.55);
-      border-radius: 14px;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 10px 14px 12px;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
-      z-index: 50;
+      gap: 10px;
     }
-    .ia-head {
-      padding: 12px 14px;
-      background: linear-gradient(120deg, rgba(200, 16, 46, 0.38), rgba(11, 15, 23, 0.96));
-      border-bottom: 1px solid var(--border);
+    .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .ia-messages {
-      padding: 12px;
-      overflow-y: auto;
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .menu-btn {
+      width: 38px; height: 38px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; background: transparent; border: 1px solid var(--border); border-radius: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand img {
+      width: 38px; height: 38px; border-radius: 999px;
+      object-fit: cover; border: 2px solid var(--gold); background: #1a2232; flex-shrink: 0;
+    }
+    .brand-title { font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
+    .brand-title em { color: var(--gold); font-style: normal; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .desktop-nav { display: none; gap: 6px; align-items: center; }
+    @media (min-width: 900px) {
+      .desktop-nav { display: flex; }
+      .menu-btn { display: none; }
+    }
+    .icon-btn {
+      position: relative;
+      width: 38px; height: 38px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; font-size: 1.05rem;
+    }
+    .cart-badge {
+      position: absolute; top: -5px; right: -5px;
+      background: var(--red); color: #fff;
+      font-size: 0.68rem; font-weight: 800;
+      min-width: 18px; height: 18px; padding: 0 5px;
+      border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+      border: 2px solid var(--dark);
+    }
+
+    /* Barra de pesquisa + localização */
+    .search-wrap { display: flex; flex-direction: column; gap: 7px; }
+    @media (min-width: 760px) {
+      .search-wrap { flex-direction: row; align-items: center; justify-content: space-between; }
+      .search-box { flex: 1; max-width: 680px; }
+    }
+    .search-box {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 999px; padding: 4px 14px;
+    }
+    .search-box span { color: var(--muted); font-size: 1rem; }
+    .search-box input {
+      border: 0; background: transparent; padding: 8px 4px; flex: 1; min-width: 0;
+      color: var(--text); font-size: 0.94rem;
+    }
+    .location-bar {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.85rem; color: var(--text); padding: 2px 4px;
+    }
+    .location-bar select {
+      background: transparent; border: 0; padding: 2px 4px;
+      font-weight: 700; color: var(--text); cursor: pointer;
+    }
+    .location-bar select option { background: var(--panel); color: var(--text); }
+
+    /* MAIN */
+    main { max-width: 1240px; margin: 0 auto; padding: 14px 14px 32px; }
+
+    /* HERO BANNER v5.0 */
+    .hero-banner {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      background: linear-gradient(125deg, #2A080E 0%, #6A0D1D 45%, #1A0E0A 100%);
+      border: 1px solid rgba(255, 205, 0, 0.28);
+      padding: 22px 20px;
+      margin-bottom: 22px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
-      flex: 1;
-      font-size: 0.88rem;
+      gap: 10px;
     }
-    .ia-msg { padding: 9px 11px; border-radius: 10px; max-width: 88%; line-height: 1.4; white-space: pre-line; }
-    .ia-msg.bot { background: var(--dark); border: 1px solid var(--border); align-self: flex-start; }
-    .ia-msg.user { background: rgba(200, 16, 46, 0.28); border: 1px solid rgba(255, 205, 0, 0.35); align-self: flex-end; }
-    .ia-chips { padding: 0 12px 10px; display: flex; flex-wrap: wrap; gap: 6px; }
-    .ia-chip { font-size: 0.76rem; padding: 5px 9px; border-radius: 999px; background: var(--dark); border: 1px solid var(--border); color: var(--gold); }
-    .ia-form { padding: 10px; border-top: 1px solid var(--border); display: flex; gap: 8px; background: #0e131d; }
-    .ia-form input { flex: 1; min-width: 0; }
+    .hero-banner::after {
+      content: "";
+      position: absolute; right: -30px; bottom: -30px;
+      width: 190px; height: 190px; border-radius: 999px;
+      background: radial-gradient(circle, rgba(255, 205, 0, 0.26) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-eyebrow {
+      font-size: 0.76rem; font-weight: 800; letter-spacing: 0.06em;
+      color: var(--gold); text-transform: uppercase;
+    }
+    .hero-banner h1 { font-size: clamp(1.45rem, 3.6vw, 2.2rem); line-height: 1.15; max-width: 560px; }
+    .hero-banner p { color: #E2E8F0; font-size: 0.92rem; max-width: 480px; }
+    .hero-cta { width: fit-content; margin-top: 4px; padding: 10px 18px; border-radius: 12px; font-weight: 800; }
 
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.74);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 60;
+    /* SECÇÕES */
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 8px 0 12px;
     }
-    .modal {
-      width: 100%;
-      max-width: 470px;
-      background: var(--panel);
+    .section-head h2 { font-size: 1.15rem; font-weight: 800; }
+    .section-link { font-size: 0.84rem; color: var(--gold); background: transparent; border: 0; padding: 4px; }
+
+    /* CATEGORIAS COM ÍCONES (4x2 mobile, 8x1 desktop) */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    @media (min-width: 900px) { .cat-grid { grid-template-columns: repeat(8, 1fr); } }
+    .cat-tile {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 20px;
+      padding: 12px 6px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      text-align: center; color: var(--text); font-size: 0.74rem; font-weight: 600;
+      transition: border-color .15s, background .15s;
+    }
+    .cat-tile .ico { font-size: 1.55rem; line-height: 1; }
+    .cat-tile.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* FILTROS EXTRA */
+    .filter-strip {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 14px;
+    }
+    .filter-strip select { font-size: 0.82rem; padding: 6px 10px; border-radius: 999px; }
+
+    /* CARDS DE PRODUTO (estilo claro contrastante do conceito v5.0) */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (min-width: 720px) { .products-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
+    @media (min-width: 1060px) { .products-grid { grid-template-columns: repeat(4, 1fr); } }
+
+    .p-card {
+      background: var(--card-light);
+      color: var(--card-text);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+    .p-img {
+      width: 100%; aspect-ratio: 4/3; object-fit: cover;
+      background: #E2E8F0; display: block;
+    }
+    .p-body { padding: 10px 11px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .p-title { font-weight: 800; font-size: 0.92rem; line-height: 1.25; color: #0F172A; }
+    .p-meta { font-size: 0.76rem; color: #475569; display: flex; align-items: center; gap: 4px; }
+    .p-rating { font-size: 0.75rem; color: #334155; font-weight: 600; }
+    .p-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; margin-top: auto; padding-top: 6px;
+    }
+    .p-price { font-weight: 900; font-size: 1rem; color: var(--red-dark); }
+    .p-add {
+      background: var(--gold); color: #0B0F17; border: 0;
+      width: 36px; height: 32px; border-radius: 9px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1rem; font-weight: 800;
+    }
+
+    /* PAINÉIS INTERNOS */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .stat-box {
+      background: var(--dark);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .stat-num { font-size: 1.2rem; font-weight: 800; }
+    .stat-num.gold { color: var(--gold); }
+    .stat-num.red { color: #FF5A76; }
+    .stat-lbl { font-size: 0.75rem; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 10px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+
+    .pill {
+      font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; display: inline-block;
+    }
+    .pill-ok { background: rgba(34, 197, 94, 0.16); color: #4ADE80; }
+    .pill-wait { background: rgba(255, 205, 0, 0.16); color: var(--gold); }
+    .pill-rej { background: rgba(200, 16, 46, 0.22); color: #FF758F; }
+
+    /* SUB-ABAS ADMIN */
+    .subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .subtab-btn { background: var(--dark); font-size: 0.84rem; padding: 7px 12px; border-radius: 9px; }
+    .subtab-btn.active { background: var(--gold); color: #0B0F17; border-color: var(--gold); }
+
+    /* NAVEGAÇÃO INFERIOR MOBILE v5.0 */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      background: rgba(7, 10, 16, 0.98);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 900px) { .bottom-nav { display: none; } }
+    .bnav-btn {
+      background: transparent; border: 0; padding: 4px 2px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      color: var(--muted); font-size: 0.7rem; font-weight: 600;
+    }
+    .bnav-btn .ico { font-size: 1.2rem; line-height: 1; }
+    .bnav-btn.active { color: var(--gold); }
+
+    /* DRAWER MENU LATERAL */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 60;
       display: flex;
-      flex-direction: column;
-      gap: 11px;
+    }
+    .drawer-panel {
+      width: 270px; max-width: 82vw; height: 100%;
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 18px 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .drawer-link {
+      text-align: left; background: var(--panel); padding: 10px 12px; border-radius: 10px;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* ASSISTENTE KAMBA IA */
+    .ia-fab {
+      position: fixed; right: 16px; bottom: 82px; z-index: 42;
+      width: 50px; height: 50px; border-radius: 999px;
+      background: var(--red); color: #fff; border: 2px solid var(--gold);
+      font-weight: 900; font-size: 0.85rem;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.5);
+    }
+    @media (min-width: 900px) { .ia-fab { bottom: 20px; } }
+    .ia-drawer {
+      position: fixed; right: 16px; bottom: 140px; z-index: 55;
+      width: min(360px, calc(100vw - 32px)); max-height: 68vh;
+      background: var(--surface); border: 1px solid rgba(255, 205, 0, 0.5);
+      border-radius: 14px; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+    }
+    @media (min-width: 900px) { .ia-drawer { bottom: 82px; } }
+    .ia-head {
+      padding: 11px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .ia-msgs {
+      padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; flex: 1; font-size: 0.86rem;
+    }
+    .ia-msg { padding: 8px 11px; border-radius: 10px; max-width: 88%; white-space: pre-line; }
+    .ia-msg.bot { background: var(--dark); border: 1px solid var(--border); align-self: flex-start; }
+    .ia-msg.user { background: rgba(200, 16, 46, 0.28); align-self: flex-end; }
+    .ia-chips { padding: 0 12px 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .ia-chip { font-size: 0.74rem; padding: 4px 9px; border-radius: 999px; background: var(--dark); color: var(--gold); }
+    .ia-form { padding: 10px; border-top: 1px solid var(--border); display: flex; gap: 6px; }
+    .ia-form input { flex: 1; min-width: 0; }
+
+    /* MODAIS & TOAST */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 70;
+    }
+    .modal {
+      width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
     }
     .toast {
-      position: fixed;
-      left: 20px;
-      bottom: 20px;
-      background: var(--dark);
-      border: 1px solid var(--gold);
-      padding: 12px 16px;
-      border-radius: 10px;
-      z-index: 70;
-      max-width: 380px;
+      position: fixed; left: 16px; bottom: 84px; z-index: 80;
+      background: var(--dark); border: 1px solid var(--gold);
+      padding: 11px 15px; border-radius: 10px; max-width: 340px; font-size: 0.88rem;
     }
+    @media (min-width: 900px) { .toast { bottom: 20px; } }
   </style>
 </head>
 <body>
+
+  <!-- CABEÇALHO COMPACTO v5.0 -->
   <header>
-    <div class="topbar">
-      <a class="brand" href="#" data-tab="market">
-        <img src="logo.png" alt="KambaMarket IA" onerror="this.style.display='none'" />
-        <div>
-          <div class="brand-title">KambaMarket <em>IA</em> <span class="ver-pill">v4.9.6</span></div>
-          <div class="brand-sub">Feira &amp; Marketplace Nacional</div>
+    <div class="header-inner">
+      <div class="topbar">
+        <div class="brand-group">
+          <button type="button" class="menu-btn" id="openDrawerBtn" aria-label="Menu">☰</button>
+          <a href="#" class="brand" data-tab="market">
+            <img src="logo.png" alt="KambaMarket IA" onerror="this.style.display='none'" />
+            <div>
+              <div class="brand-title">KambaMarket <em>IA</em></div>
+              <div class="brand-sub">Feira &amp; Marketplace Nacional</div>
+            </div>
+          </a>
         </div>
-      </a>
 
-      <div class="search-bar">
-        <select id="categorySelect">
-          <option value="">Todas categorias</option>
-          <option value="Produtos da Terra">Produtos da Terra</option>
-          <option value="Eletrónicos">Eletrónicos</option>
-          <option value="Moda">Moda</option>
-          <option value="Casa">Casa</option>
-          <option value="Beleza">Beleza</option>
-        </select>
-        <input id="searchInput" type="search" placeholder="Buscar fuba de bombó, café..." />
-        <select id="provinceFilter">
-          <option value="">Província: Todas</option>
-          <option value="Luanda">Luanda</option>
-          <option value="Huambo">Huambo</option>
-          <option value="Benguela">Benguela</option>
-          <option value="Huíla">Huíla</option>
-          <option value="Uíge">Uíge</option>
-          <option value="Cabinda">Cabinda</option>
-        </select>
+        <nav class="desktop-nav">
+          <button type="button" class="btn-ghost btn-sm" data-tab="market">Início</button>
+          <button type="button" class="btn-ghost btn-sm" data-tab="orders">Pedidos</button>
+          <button type="button" class="btn-ghost btn-sm hidden" id="deskSellerBtn" data-tab="seller">Vendedor</button>
+          <button type="button" class="btn-ghost btn-sm hidden" id="deskDashBtn" data-tab="dashboard">Dashboard</button>
+          <button type="button" class="btn-ghost btn-sm hidden" id="deskAdminBtn" data-tab="admin">Admin</button>
+          <button type="button" class="btn-red btn-sm" id="deskAuthBtn">Entrar</button>
+        </nav>
+
+        <div class="top-actions">
+          <button type="button" class="icon-btn" id="notifBtn" title="Notificações">🔔</button>
+          <button type="button" class="icon-btn" id="cartBtn" title="Carrinho">
+            🛒<span class="cart-badge" id="cartCount">0</span>
+          </button>
+        </div>
       </div>
 
-      <div class="actions">
-        <span id="userBadge" class="muted">Visitante</span>
-        <button class="btn-ghost hidden" id="sellerBtn" data-tab="seller">Vendedor</button>
-        <button class="btn-ghost hidden" id="dashBtn" data-tab="dashboard">Dashboard</button>
-        <button class="btn-ghost hidden" id="adminBtn" data-tab="admin">Admin</button>
-        <button class="btn-ghost" data-tab="orders">Pedidos</button>
-        <button class="btn-gold" id="cartBtn">Carrinho <span id="cartCount">0</span></button>
-        <button class="btn-red" id="openAuthBtn">Entrar</button>
-        <button class="btn-ghost hidden" id="logoutBtn">Sair</button>
-      </div>
-    </div>
-
-    <div class="catbar">
-      <div class="catbar-inner">
-        <button class="cat-btn active" data-cat="">Tudo / Destaques</button>
-        <button class="cat-btn feira" data-cat="Produtos da Terra">Produtos da Terra &amp; Alimentos</button>
-        <button class="cat-btn" data-cat="Eletrónicos">Eletrónicos</button>
-        <button class="cat-btn" data-cat="Moda">Moda &amp; Tecidos</button>
-        <button class="cat-btn" data-cat="Casa">Casa &amp; Cozinha</button>
-        <button class="cat-btn" data-cat="Beleza">Beleza</button>
+      <div class="search-wrap">
+        <div class="search-box">
+          <span>🔍</span>
+          <input id="searchInput" type="search" placeholder="O que procuras hoje?" />
+        </div>
+        <div class="location-bar">
+          <span>📍</span>
+          <span class="muted">Entregar em</span>
+          <select id="provinceFilter" aria-label="Província">
+            <option value="">Angola (Todas)</option>
+            <option value="Luanda" selected>Luanda, Angola</option>
+            <option value="Huambo">Huambo, Angola</option>
+            <option value="Benguela">Benguela, Angola</option>
+            <option value="Huíla">Huíla, Angola</option>
+            <option value="Uíge">Uíge, Angola</option>
+            <option value="Cabinda">Cabinda, Angola</option>
+          </select>
+        </div>
       </div>
     </div>
   </header>
 
-  <section class="hero">
-    <div class="hero-grid">
-      <div>
-        <div class="launch-pill">LANÇAMENTO NACIONAL • 0% COMISSÃO FUNDADORES (30 DIAS)</div>
-        <h1>Do campo angolano à sua mesa — <span>e tudo o que precisa num só lugar.</span></h1>
-        <p>Fuba de bombó do Huambo, ginguba torrada, óleo de palma artesanal, café do Uíge, eletrónicos e moda com confirmação manual via WhatsApp e Multicaixa Express.</p>
-      </div>
-      <div class="pulse-card hidden" id="adminPulseCard">
-        <div class="pulse-head">
-          <span>PULSO DO MARKETPLACE (ADMIN)</span>
-          <span class="live-dot">● AO VIVO</span>
-        </div>
-        <div class="pulse-stats">
-          <div class="stat-box"><div class="stat-num" id="statStores">0</div><div class="stat-lbl">Lojas ativas</div></div>
-          <div class="stat-box"><div class="stat-num red" id="statOrders">0</div><div class="stat-lbl">Encomendas</div></div>
-          <div class="stat-box"><div class="stat-num gold">8.5%</div><div class="stat-lbl">Comissão méd.</div></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <main>
+    <!-- VISTA 1: MARKETPLACE / INÍCIO -->
     <section id="view-market">
-      <div id="productsGrid" class="grid"></div>
+      <div class="hero-banner">
+        <span class="hero-eyebrow">Valoriza o que é nosso 🇦🇴</span>
+        <h1>De Angola, para todos os angolanos.</h1>
+        <p>Compra produtos nacionais, eletrónicos, moda e alimentos diretamente dos nossos produtores e lojistas verificados.</p>
+        <button type="button" class="btn-gold hero-cta" id="exploreBtn">Explorar produtos →</button>
+      </div>
+
+      <div class="section-head">
+        <h2>Categorias</h2>
+        <button type="button" class="section-link" id="clearCatBtn">Ver todas ›</button>
+      </div>
+      <div class="cat-grid" id="catGrid">
+        <button type="button" class="cat-tile" data-cat="Produtos da Terra"><span class="ico">🌽</span>Alimentos</button>
+        <button type="button" class="cat-tile" data-cat="Eletrónicos"><span class="ico">📱</span>Eletrónicos</button>
+        <button type="button" class="cat-tile" data-cat="Moda"><span class="ico">👕</span>Moda</button>
+        <button type="button" class="cat-tile" data-cat="Casa"><span class="ico">🍲</span>Casa &amp; Cozinha</button>
+        <button type="button" class="cat-tile" data-cat="Beleza"><span class="ico">🧴</span>Beleza</button>
+        <button type="button" class="cat-tile" data-cat="Agricultura"><span class="ico">🚜</span>Agricultura</button>
+        <button type="button" class="cat-tile" data-cat="Serviços"><span class="ico">🛠️</span>Serviços</button>
+        <button type="button" class="cat-tile" data-cat="Outros"><span class="ico">📦</span>Outros</button>
+      </div>
+
+      <div class="section-head">
+        <h2 id="catalogTitle">Produtos em destaque</h2>
+        <div class="row" style="gap:6px;">
+          <select id="sortSelect" aria-label="Ordenar" style="font-size:0.78rem;padding:5px 8px;border-radius:999px;">
+            <option value="recent">Mais recentes</option>
+            <option value="price_asc">Menor preço</option>
+            <option value="price_desc">Maior preço</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="productsGrid" class="products-grid"></div>
     </section>
 
+    <!-- VISTA 2: MEUS PEDIDOS -->
     <section id="view-orders" class="hidden">
       <div class="panel">
         <h2>Meus Pedidos</h2>
+        <p class="muted">Acompanhamento de encomendas e estado de pagamento.</p>
         <table>
-          <thead><tr><th>Referência</th><th>Total (AOA)</th><th>Método</th><th>Estado</th></tr></thead>
+          <thead><tr><th>Ref.</th><th>Data</th><th>Total (Kz)</th><th>Pagamento</th><th>Estado</th></tr></thead>
           <tbody id="ordersBody"></tbody>
         </table>
       </div>
     </section>
 
+    <!-- VISTA 3: PERFIL / CONTA -->
+    <section id="view-profile" class="hidden">
+      <div class="panel">
+        <h2>Minha Conta</h2>
+        <p id="profileSummary" class="muted" style="margin:8px 0 14px;">Visitante — inicia sessão para comprar, vender e acompanhar pedidos.</p>
+        <div class="row">
+          <button type="button" class="btn-gold" id="profLoginBtn">Entrar / Criar conta</button>
+          <button type="button" class="btn-ghost hidden" id="profSellerBtn" data-tab="seller">Área do Vendedor</button>
+          <button type="button" class="btn-ghost hidden" id="profDashBtn" data-tab="dashboard">Dashboard Executivo</button>
+          <button type="button" class="btn-ghost hidden" id="profAdminBtn" data-tab="admin">Painel Admin</button>
+          <button type="button" class="btn-red hidden" id="profLogoutBtn">Sair da conta</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 4: VENDEDOR -->
     <section id="view-seller" class="hidden">
       <div class="panel">
         <h2>Minha Loja</h2>
@@ -412,7 +503,7 @@
           <input id="storeName" placeholder="Nome da loja" />
           <input id="storeNif" placeholder="NIF (opcional)" />
           <input id="storeProvince" placeholder="Província" value="Luanda" />
-          <button id="createStoreBtn" class="btn-gold">Criar Loja</button>
+          <button type="button" id="createStoreBtn" class="btn-gold">Criar Loja</button>
         </div>
       </div>
       <div class="panel">
@@ -421,123 +512,71 @@
         <div class="row">
           <input id="prodName" placeholder="Nome do produto" />
           <select id="prodCategory">
-            <option value="Produtos da Terra">Produtos da Terra</option>
+            <option value="Produtos da Terra">Alimentos / Produtos da Terra</option>
             <option value="Eletrónicos">Eletrónicos</option>
             <option value="Moda">Moda</option>
-            <option value="Casa">Casa</option>
+            <option value="Casa">Casa &amp; Cozinha</option>
             <option value="Beleza">Beleza</option>
+            <option value="Agricultura">Agricultura</option>
+            <option value="Serviços">Serviços</option>
+            <option value="Outros">Outros</option>
           </select>
-          <input id="prodPrice" type="number" placeholder="Preço (AOA)" />
+          <input id="prodPrice" type="number" placeholder="Preço (Kz)" />
           <input id="prodStock" type="number" placeholder="Stock" value="10" />
-          <input id="prodImage" placeholder="URL da imagem" />
-          <button id="addProductBtn" class="btn-red">Publicar</button>
+          <input id="prodImage" placeholder="URL da imagem (opcional)" />
+          <button type="button" id="addProductBtn" class="btn-red">Publicar</button>
         </div>
       </div>
     </section>
 
+    <!-- VISTA 5: DASHBOARD EXECUTIVO -->
     <section id="view-dashboard" class="hidden">
       <div class="panel">
         <div class="row" style="justify-content:space-between;">
           <div>
-            <h2>Dashboard Executivo — KambaMarket IA</h2>
-            <p class="muted">Vendas, fluxo de caixa, visitas locais e alcance de marketing.</p>
+            <h2>Dashboard Executivo</h2>
+            <p class="muted">Vendas, comissões, ticket médio e fluxo de caixa.</p>
           </div>
-          <div class="row">
-            <select id="dashRange">
-              <option value="7">Últimos 7 dias</option>
-              <option value="14">Últimos 14 dias</option>
-              <option value="30">Últimos 30 dias</option>
-            </select>
-            <button class="btn-gold btn-sm" id="exportDashCsvBtn">Exportar CSV</button>
-          </div>
+          <button type="button" class="btn-gold btn-sm" id="exportCsvBtn">Exportar CSV</button>
         </div>
         <div class="kpi-grid">
-          <div class="stat-box"><div class="stat-num gold" id="dashMovToday">0 AOA</div><div class="stat-lbl">Movimentado hoje</div></div>
-          <div class="stat-box"><div class="stat-num" id="dashCashFlow">0 AOA</div><div class="stat-lbl">Fluxo de caixa (líquido)</div></div>
-          <div class="stat-box"><div class="stat-num" id="dashVisits">0</div><div class="stat-lbl">Visitas registadas</div></div>
-          <div class="stat-box"><div class="stat-num" id="dashReach">0</div><div class="stat-lbl">Alcance estimado</div></div>
-          <div class="stat-box"><div class="stat-num red" id="dashConv">0%</div><div class="stat-lbl">Conversão</div></div>
+          <div class="stat-box"><div class="stat-num gold" id="dashGross">0 Kz</div><div class="stat-lbl">Volume aprovado</div></div>
+          <div class="stat-box"><div class="stat-num" id="dashComm">0 Kz</div><div class="stat-lbl">Comissões</div></div>
+          <div class="stat-box"><div class="stat-num" id="dashTicket">0 Kz</div><div class="stat-lbl">Ticket médio</div></div>
+          <div class="stat-box"><div class="stat-num red" id="dashPending">0 Kz</div><div class="stat-lbl">Pagamentos pendentes</div></div>
         </div>
-      </div>
-
-      <div class="hero-grid" style="margin-bottom:18px;">
-        <div class="panel" style="margin-bottom:0;">
-          <h3>Movimentação Diária (AOA)</h3>
-          <div id="dashDailyBars" style="margin-top:10px;"></div>
-        </div>
-        <div class="panel" style="margin-bottom:0;">
-          <h3>Canais &amp; Alcance</h3>
-          <div id="dashChannelBars" style="margin-top:10px;"></div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h3>Fluxo de Caixa por Pedido / Comissão</h3>
         <table>
-          <thead><tr><th>Data</th><th>Ref.</th><th>Entrada Bruta</th><th>Comissão</th><th>Líquido</th><th>Estado</th></tr></thead>
-          <tbody id="dashCashBody"></tbody>
+          <thead><tr><th>Data</th><th>Ref.</th><th>Bruto</th><th>Comissão</th><th>Líquido</th><th>Estado</th></tr></thead>
+          <tbody id="dashBody"></tbody>
         </table>
       </div>
     </section>
 
+    <!-- VISTA 6: ADMIN -->
     <section id="view-admin" class="hidden">
       <div class="panel">
-        <div class="row" style="justify-content:space-between;">
-          <div>
-            <h2>Painel Admin — KambaMarket IA</h2>
-            <p class="muted">Movimentação, marketing e moderação de lojas e produtos.</p>
-          </div>
-          <button class="btn-ghost btn-sm" data-tab="dashboard">Abrir Dashboard Completo</button>
-        </div>
-
+        <h2>Painel Admin</h2>
         <div class="subtabs">
-          <button type="button" class="subtab-btn active" data-admin-tab="movement">Movimentação &amp; Fluxo</button>
-          <button type="button" class="subtab-btn" data-admin-tab="marketing">Visitas &amp; Alcance (Mkt)</button>
-          <button type="button" class="subtab-btn" data-admin-tab="moderation">Moderação (Lojas &amp; Produtos)</button>
+          <button type="button" class="subtab-btn active" data-admin-sub="orders">Encomendas</button>
+          <button type="button" class="subtab-btn" data-admin-sub="stores">Lojas (KYB)</button>
+          <button type="button" class="subtab-btn" data-admin-sub="products">Produtos</button>
         </div>
 
-        <div id="admin-sub-movement">
-          <div class="kpi-grid">
-            <div class="stat-box"><div class="stat-num gold" id="adminTodayMov">0 AOA</div><div class="stat-lbl">Movimentação hoje</div></div>
-            <div class="stat-box"><div class="stat-num gold" id="adminGross">0 AOA</div><div class="stat-lbl">Vendas aprovadas</div></div>
-            <div class="stat-box"><div class="stat-num" id="adminComm">0 AOA</div><div class="stat-lbl">Comissões retidas</div></div>
-            <div class="stat-box"><div class="stat-num" id="adminPendingMov">0 AOA</div><div class="stat-lbl">Em aberto / pendente</div></div>
-          </div>
-          <h3>Encomendas</h3>
+        <div id="admin-sub-orders">
           <table>
-            <thead><tr><th>Cliente</th><th>Ref.</th><th>Total (AOA)</th><th>Estado</th><th>Ação</th></tr></thead>
+            <thead><tr><th>Cliente</th><th>Ref.</th><th>Total (Kz)</th><th>Estado</th><th>Ação</th></tr></thead>
             <tbody id="adminOrdersBody"></tbody>
           </table>
         </div>
 
-        <div id="admin-sub-marketing" class="hidden">
-          <div class="kpi-grid">
-            <div class="stat-box"><div class="stat-num" id="mktTotalVisits">0</div><div class="stat-lbl">Visitas totais</div></div>
-            <div class="stat-box"><div class="stat-num gold" id="mktTodayVisits">0</div><div class="stat-lbl">Visitas hoje</div></div>
-            <div class="stat-box"><div class="stat-num" id="mktUniqueDays">0</div><div class="stat-lbl">Dias ativos</div></div>
-            <div class="stat-box"><div class="stat-num red" id="mktTopCat">—</div><div class="stat-lbl">Categoria + acessada</div></div>
-          </div>
-          <div class="panel" style="background:var(--dark);margin-top:12px;">
-            <h3>Visitas Diárias</h3>
-            <div id="mktDailyBars" style="margin-top:10px;"></div>
-          </div>
-          <table>
-            <thead><tr><th>Data</th><th>Visitas</th><th>Cliques Cat.</th><th>Pedidos</th><th>Conv.</th></tr></thead>
-            <tbody id="mktTableBody"></tbody>
-          </table>
-        </div>
-
-        <div id="admin-sub-moderation" class="hidden">
-          <div class="kpi-grid">
-            <div class="stat-box"><div class="stat-num" id="adminStoresCount">0</div><div class="stat-lbl">Total de Lojas</div></div>
-            <div class="stat-box"><div class="stat-num red" id="adminProdsCount">0</div><div class="stat-lbl">Total de Produtos</div></div>
-          </div>
-          <h3>Moderação de Lojas</h3>
+        <div id="admin-sub-stores" class="hidden">
           <table>
             <thead><tr><th>Loja</th><th>Província</th><th>NIF</th><th>KYB</th><th>Ação</th></tr></thead>
             <tbody id="adminStoresBody"></tbody>
           </table>
-          <h3 style="margin-top:20px;">Moderação de Produtos</h3>
+        </div>
+
+        <div id="admin-sub-products" class="hidden">
           <table>
             <thead><tr><th>Produto</th><th>Loja</th><th>Categoria</th><th>Preço</th><th>Estado</th><th>Ação</th></tr></thead>
             <tbody id="adminProductsBody"></tbody>
@@ -547,34 +586,56 @@
     </section>
   </main>
 
-  <div id="iaDrawer" class="ia-drawer hidden" aria-live="polite">
-    <div class="ia-head">
-      <div>
-        <strong style="color:var(--gold);">KambaMarket IA</strong>
-        <div class="muted" style="font-size:0.74rem;">Apoio para produtos, pagamentos e pedidos</div>
+  <!-- NAVEGAÇÃO INFERIOR MOBILE (5 abas do conceito v5.0) -->
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <button type="button" class="bnav-btn active" data-tab="market"><span class="ico">🏠</span>Início</button>
+    <button type="button" class="bnav-btn" id="bnavCatBtn"><span class="ico">▦</span>Categorias</button>
+    <button type="button" class="bnav-btn" id="bnavCartBtn"><span class="ico">🛒</span>Carrinho</button>
+    <button type="button" class="bnav-btn" data-tab="orders"><span class="ico">📄</span>Pedidos</button>
+    <button type="button" class="bnav-btn" data-tab="profile"><span class="ico">👤</span>Perfil</button>
+  </nav>
+
+  <!-- DRAWER LATERAL MOBILE -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden">
+    <div class="drawer-panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+        <strong style="color:var(--gold);">KambaMarket IA v5.0</strong>
+        <button type="button" class="btn-ghost btn-sm" id="closeDrawerBtn">✕</button>
       </div>
-      <button id="closeIaBtn" class="btn-ghost btn-sm" title="Fechar">✕</button>
+      <button type="button" class="drawer-link" data-tab="market">🏠 Início</button>
+      <button type="button" class="drawer-link" data-tab="orders">📄 Meus Pedidos</button>
+      <button type="button" class="drawer-link hidden" id="drwSellerBtn" data-tab="seller">🏪 Minha Loja</button>
+      <button type="button" class="drawer-link hidden" id="drwDashBtn" data-tab="dashboard">📊 Dashboard</button>
+      <button type="button" class="drawer-link hidden" id="drwAdminBtn" data-tab="admin">🛡️ Painel Admin</button>
+      <button type="button" class="drawer-link" data-tab="profile">👤 Minha Conta</button>
     </div>
-    <div id="iaMessages" class="ia-messages"></div>
+  </div>
+
+  <!-- KAMBA IA -->
+  <div id="iaDrawer" class="ia-drawer hidden">
+    <div class="ia-head">
+      <strong style="color:var(--gold);">Kamba IA</strong>
+      <button type="button" class="btn-ghost btn-sm" id="closeIaBtn">✕</button>
+    </div>
+    <div class="ia-msgs" id="iaMsgs"></div>
     <div class="ia-chips">
+      <button type="button" class="ia-chip" data-ia-q="Alimentos">Alimentos</button>
       <button type="button" class="ia-chip" data-ia-q="Como pagar?">Como pagar?</button>
-      <button type="button" class="ia-chip" data-ia-q="Produtos da Terra">Produtos da Terra</button>
       <button type="button" class="ia-chip" data-ia-q="Meus pedidos">Meus pedidos</button>
-      <button type="button" class="ia-chip" data-ia-q="Falar com suporte">Falar com suporte</button>
     </div>
-    <form id="iaForm" class="ia-form">
-      <input id="iaInput" type="text" placeholder="Pergunte sobre pedidos, lojas ou filtros..." autocomplete="off" />
+    <form class="ia-form" id="iaForm">
+      <input id="iaInput" type="text" placeholder="Procura produto ou ajuda..." />
       <button type="submit" class="btn-gold btn-sm">Enviar</button>
     </form>
   </div>
+  <button type="button" class="ia-fab" id="iaBtn" title="Kamba IA">IA</button>
 
-  <button class="ia-fab" id="iaBtn" title="Assistente KambaMarket IA">IA</button>
-
+  <!-- MODAL AUTH -->
   <div id="authModal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="row" style="justify-content:space-between;">
         <h3 id="authTitle">Entrar no KambaMarket IA</h3>
-        <button id="closeAuthBtn" class="btn-ghost">✕</button>
+        <button type="button" class="btn-ghost btn-sm" id="closeAuthBtn">✕</button>
       </div>
       <input id="authName" class="hidden" placeholder="Nome completo" />
       <input id="authEmail" type="email" placeholder="E-mail" />
@@ -583,26 +644,29 @@
         <option value="BUYER">Comprador</option>
         <option value="SELLER">Vendedor</option>
       </select>
-      <button id="submitAuthBtn" class="btn-gold">Entrar</button>
-      <button id="toggleAuthModeBtn" class="btn-ghost">Criar conta gratuita</button>
+      <button type="button" class="btn-gold" id="submitAuthBtn">Entrar</button>
+      <button type="button" class="btn-ghost btn-sm" id="toggleAuthBtn">Criar conta gratuita</button>
+      <button type="button" class="btn-ghost btn-sm" id="resetPassBtn">Esqueci a palavra-passe</button>
     </div>
   </div>
 
+  <!-- MODAL CARRINHO -->
   <div id="cartModal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="row" style="justify-content:space-between;">
-        <h3>Carrinho</h3>
-        <button id="closeCartBtn" class="btn-ghost">✕</button>
+        <h3>Meu Carrinho</h3>
+        <button type="button" class="btn-ghost btn-sm" id="closeCartBtn">✕</button>
       </div>
-      <div id="cartItems"></div>
-      <div class="price">Total: <span id="cartTotal">0</span> AOA</div>
+      <div id="cartItems" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div style="font-weight:800;font-size:1.05rem;color:var(--gold);margin-top:4px;">Total: <span id="cartTotal">0 Kz</span></div>
       <select id="paymentMethod">
-        <option value="A combinar via WhatsApp">A combinar via WhatsApp (IBAN / Express)</option>
+        <option value="A combinar via WhatsApp">A combinar via WhatsApp (Express / IBAN)</option>
         <option value="Multicaixa Express">Multicaixa Express</option>
         <option value="Transferência IBAN">Transferência IBAN</option>
       </select>
-      <input id="paymentRef" placeholder="Referência / nº de operação" />
-      <button id="checkoutBtn" class="btn-red">Confirmar Pedido</button>
+      <input id="deliveryAddr" placeholder="Endereço / Município de entrega" />
+      <input id="paymentRef" placeholder="Referência de pagamento (opcional)" />
+      <button type="button" class="btn-red" id="checkoutBtn">Finalizar Pedido</button>
     </div>
   </div>
 
@@ -613,63 +677,33 @@
       const SUPABASE_URL = 'https://qjttkczxinyhfhreddmp.supabase.co';
       const SUPABASE_ANON_KEY = 'sb_publishable_9RFDUhH9s3IUFiWJ8STw3g_uw0ySE6z';
       const WA_URL = 'https://wa.me/5571992095758';
-      const ANALYTICS_KEY = 'km_analytics_v1';
-      const COMMISSION_RATES = {
-        'Produtos da Terra': 0.06,
-        'Casa': 0.08,
-        'Beleza': 0.08,
-        'Moda': 0.10,
-        'Eletrónicos': 0.12
-      };
+      const COMMISSION_RATES = { 'Produtos da Terra': 0.06, 'Casa': 0.08, 'Beleza': 0.08, 'Moda': 0.10, 'Eletrónicos': 0.12 };
 
-      const sb = (window.supabase && SUPABASE_ANON_KEY && SUPABASE_ANON_KEY.trim().length > 20)
+      const sb = (window.supabase && SUPABASE_ANON_KEY.trim().length > 20)
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY.trim())
         : null;
 
       let currentUser = null, currentProfile = null, currentStore = null;
-      let products = [], storesMap = {}, cart = [], isRegisterMode = false;
+      let products = [], storesMap = {}, cart = [], selectedCat = '', isRegister = false;
 
-      const toast = (m) => {
+      const fmtKz = (n) => Number(n || 0).toLocaleString('pt-AO') + ' Kz';
+      const toast = (msg) => {
         const el = document.getElementById('toast');
-        el.textContent = m;
+        el.textContent = msg;
         el.classList.remove('hidden');
         clearTimeout(toast._t);
-        toast._t = setTimeout(() => el.classList.add('hidden'), 4500);
+        toast._t = setTimeout(() => el.classList.add('hidden'), 4000);
       };
-      const fmt = (n) => Number(n || 0).toLocaleString('pt-AO') + ' AOA';
-
-      function getAnalytics() {
-        try { return JSON.parse(localStorage.getItem(ANALYTICS_KEY) || '{"days":{},"cats":{},"sources":{}}'); }
-        catch { return { days: {}, cats: {}, sources: {} }; }
-      }
-      function saveAnalytics(d) {
-        try { localStorage.setItem(ANALYTICS_KEY, JSON.stringify(d)); } catch {}
-      }
-      function trackVisit(catName = '') {
-        const a = getAnalytics();
-        const day = new Date().toISOString().slice(0, 10);
-        if (!a.days[day]) a.days[day] = { visits: 0, catClicks: 0 };
-        if (!catName) {
-          a.days[day].visits += 1;
-          const ref = document.referrer || '';
-          const src = ref.includes('instagram') ? 'Instagram'
-            : ref.includes('facebook') ? 'Facebook'
-            : ref.includes('whatsapp') || location.search.includes('utm_source=whatsapp') ? 'WhatsApp'
-            : ref.includes('google') ? 'Google' : 'Direto / Orgânico';
-          a.sources[src] = (a.sources[src] || 0) + 1;
-        } else {
-          a.days[day].catClicks += 1;
-          a.cats[catName] = (a.cats[catName] || 0) + 1;
-        }
-        saveAnalytics(a);
-      }
 
       function switchTab(tab) {
         if (tab === 'seller' && !['SELLER', 'ADMIN'].includes(currentProfile?.role)) return toast('Acesso restrito a vendedores.');
         if (['admin', 'dashboard'].includes(tab) && currentProfile?.role !== 'ADMIN') return toast('Acesso restrito ao administrador.');
-        ['market', 'orders', 'seller', 'admin', 'dashboard'].forEach(v => {
+        ['market', 'orders', 'profile', 'seller', 'dashboard', 'admin'].forEach(v => {
           document.getElementById('view-' + v).classList.toggle('hidden', v !== tab);
         });
+        document.querySelectorAll('.bnav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        document.getElementById('drawerBackdrop').classList.add('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         if (tab === 'orders') loadOrders();
         if (tab === 'seller') loadSellerArea();
         if (tab === 'admin') loadAdminArea();
@@ -682,100 +716,139 @@
         switchTab(el.dataset.tab);
       }));
 
-      function setCategory(cat) {
-        document.getElementById('categorySelect').value = cat;
-        document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
-        if (cat) trackVisit(cat);
-        switchTab('market');
+      // Categorias e filtros
+      document.querySelectorAll('.cat-tile').forEach(btn => btn.addEventListener('click', () => {
+        selectedCat = selectedCat === btn.dataset.cat ? '' : btn.dataset.cat;
+        document.querySelectorAll('.cat-tile').forEach(b => b.classList.toggle('active', b.dataset.cat === selectedCat));
+        document.getElementById('catalogTitle').textContent = selectedCat ? btn.textContent.trim() : 'Produtos em destaque';
         renderProducts();
-      }
-
-      document.querySelectorAll('.cat-btn').forEach(b => b.addEventListener('click', () => setCategory(b.dataset.cat)));
-      document.getElementById('categorySelect').onchange = (e) => setCategory(e.target.value);
+      }));
+      document.getElementById('clearCatBtn').onclick = () => {
+        selectedCat = '';
+        document.querySelectorAll('.cat-tile').forEach(b => b.classList.remove('active'));
+        document.getElementById('catalogTitle').textContent = 'Produtos em destaque';
+        renderProducts();
+      };
+      document.getElementById('exploreBtn').onclick = () => document.getElementById('productsGrid').scrollIntoView({ behavior: 'smooth' });
       document.getElementById('searchInput').oninput = () => renderProducts();
       document.getElementById('provinceFilter').onchange = () => renderProducts();
+      document.getElementById('sortSelect').onchange = () => renderProducts();
 
       function renderProducts() {
         const q = document.getElementById('searchInput').value.trim().toLowerCase();
-        const cat = document.getElementById('categorySelect').value;
         const prov = document.getElementById('provinceFilter').value;
-        const list = products.filter(p => {
+        const sort = document.getElementById('sortSelect').value;
+
+        let list = products.filter(p => {
           const st = storesMap[p.store_id];
-          return (!cat || p.category === cat)
-            && (!prov || st?.province === prov)
-            && (!q || (p.name || '').toLowerCase().includes(q) || (st?.name || '').toLowerCase().includes(q));
+          const matchCat = !selectedCat || p.category === selectedCat || (selectedCat === 'Agricultura' && p.category === 'Produtos da Terra');
+          const matchProv = !prov || !st?.province || st.province === prov || prov === 'Luanda';
+          const matchQ = !q || (p.name || '').toLowerCase().includes(q) || (st?.name || '').toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+          return matchCat && matchProv && matchQ;
         });
+
+        if (sort === 'price_asc') list = [...list].sort((a, b) => Number(a.price_aoa) - Number(b.price_aoa));
+        if (sort === 'price_desc') list = [...list].sort((a, b) => Number(b.price_aoa) - Number(a.price_aoa));
+
         document.getElementById('productsGrid').innerHTML = list.length ? list.map(p => {
           const st = storesMap[p.store_id];
-          return `<div class="card">
-            <img src="${p.image_url || 'logo.png'}" alt="${p.name}" onerror="this.src='logo.png'" />
-            <span class="badge">${p.category}${st?.province ? ' • ' + st.province : ''}</span>
-            <strong>${p.name}</strong>
-            <span class="muted">${st?.name || 'KambaMarket IA'}</span>
-            <div class="row" style="justify-content:space-between;margin-top:auto;">
-              <span class="price">${fmt(p.price_aoa)}</span>
-              <button class="btn-gold" onclick="addToCart('${p.id}')">Adicionar</button>
+          return `<article class="p-card">
+            <img class="p-img" src="${p.image_url || 'logo.png'}" alt="${p.name}" onerror="this.src='logo.png'" />
+            <div class="p-body">
+              <div class="p-title">${p.name}</div>
+              <div class="p-meta">📍 ${st?.province || 'Angola'} • Stock: ${p.stock ?? 0}</div>
+              <div class="p-rating">⭐ 4,8 (${st?.name || 'KambaMarket'})</div>
+              <div class="p-footer">
+                <span class="p-price">${fmtKz(p.price_aoa)}</span>
+                <button type="button" class="p-add" onclick="addToCart('${p.id}')" aria-label="Adicionar">🛒</button>
+              </div>
             </div>
-          </div>`;
-        }).join('') : '<p class="muted">Sem produtos encontrados para o filtro atual.</p>';
+          </article>`;
+        }).join('') : '<p class="muted" style="grid-column:1/-1;padding:18px 0;">Sem produtos encontrados para o filtro selecionado.</p>';
       }
 
       async function loadCatalog() {
-        if (!sb) return toast('Chave Supabase em falta.');
+        if (!sb) return toast('Supabase não configurado.');
         const [{ data: stores, error: stErr }, { data: prods, error }] = await Promise.all([
           sb.from('stores').select('id, name, province, kyb_status'),
           sb.from('products').select('*').eq('is_active', true).order('created_at', { ascending: false })
         ]);
-        if (error || stErr) return toast((error || stErr).message || 'Erro ao ligar ao Supabase.');
+        if (error || stErr) return toast((error || stErr).message || 'Erro ao carregar catálogo.');
         storesMap = Object.fromEntries((stores || []).map(s => [s.id, s]));
         products = prods || [];
-        document.getElementById('statStores').textContent = (stores || []).length;
         renderProducts();
       }
 
+      // Carrinho
       window.addToCart = (id) => {
         const p = products.find(x => String(x.id) === String(id));
         if (!p) return;
         const ex = cart.find(i => i.id === p.id);
-        if (ex) ex.qty += 1; else cart.push({ id: p.id, name: p.name, price_aoa: p.price_aoa, category: p.category, qty: 1 });
+        if (ex) ex.qty += 1;
+        else cart.push({ id: p.id, name: p.name, price_aoa: p.price_aoa, category: p.category, qty: 1 });
         updateCartUI();
         toast('Adicionado ao carrinho.');
       };
-
+      window.changeQty = (id, delta) => {
+        const idx = cart.findIndex(i => String(i.id) === String(id));
+        if (idx === -1) return;
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+        updateCartUI();
+      };
       function updateCartUI() {
         document.getElementById('cartCount').textContent = cart.reduce((s, i) => s + i.qty, 0);
-        document.getElementById('cartTotal').textContent = cart.reduce((s, i) => s + i.price_aoa * i.qty, 0).toLocaleString('pt-AO');
+        const total = cart.reduce((s, i) => s + Number(i.price_aoa) * i.qty, 0);
+        document.getElementById('cartTotal').textContent = fmtKz(total);
         document.getElementById('cartItems').innerHTML = cart.length
-          ? cart.map(i => `<div class="row" style="justify-content:space-between;"><span>${i.name} × ${i.qty}</span><strong>${fmt(i.price_aoa * i.qty)}</strong></div>`).join('')
-          : '<p class="muted">Carrinho vazio.</p>';
+          ? cart.map(i => `<div class="row" style="justify-content:space-between;background:var(--dark);padding:8px 10px;border-radius:10px;">
+              <div><strong>${i.name}</strong><div class="muted">${fmtKz(i.price_aoa)} un.</div></div>
+              <div class="row" style="gap:6px;">
+                <button type="button" class="btn-ghost btn-sm" onclick="changeQty('${i.id}', -1)">−</button>
+                <strong>${i.qty}</strong>
+                <button type="button" class="btn-ghost btn-sm" onclick="changeQty('${i.id}', 1)">+</button>
+              </div>
+            </div>`).join('')
+          : '<p class="muted">O teu carrinho está vazio.</p>';
       }
 
-      document.getElementById('cartBtn').onclick = () => { updateCartUI(); document.getElementById('cartModal').classList.remove('hidden'); };
+      const openCart = () => { updateCartUI(); document.getElementById('cartModal').classList.remove('hidden'); };
+      document.getElementById('cartBtn').onclick = openCart;
+      document.getElementById('bnavCartBtn').onclick = openCart;
       document.getElementById('closeCartBtn').onclick = () => document.getElementById('cartModal').classList.add('hidden');
-      document.getElementById('openAuthBtn').onclick = () => document.getElementById('authModal').classList.remove('hidden');
+      document.getElementById('bnavCatBtn').onclick = () => { switchTab('market'); document.getElementById('catGrid').scrollIntoView({ behavior: 'smooth' }); };
+      document.getElementById('notifBtn').onclick = () => toast('Sem novas notificações no momento.');
+
+      // Drawer
+      document.getElementById('openDrawerBtn').onclick = () => document.getElementById('drawerBackdrop').classList.remove('hidden');
+      document.getElementById('closeDrawerBtn').onclick = () => document.getElementById('drawerBackdrop').classList.add('hidden');
+      document.getElementById('drawerBackdrop').onclick = (e) => { if (e.target.id === 'drawerBackdrop') e.currentTarget.classList.add('hidden'); };
+
+      // Auth
+      const openAuth = () => document.getElementById('authModal').classList.remove('hidden');
+      document.getElementById('deskAuthBtn').onclick = openAuth;
+      document.getElementById('profLoginBtn').onclick = openAuth;
       document.getElementById('closeAuthBtn').onclick = () => document.getElementById('authModal').classList.add('hidden');
-
-      document.getElementById('toggleAuthModeBtn').onclick = () => {
-        isRegisterMode = !isRegisterMode;
-        document.getElementById('authTitle').textContent = isRegisterMode ? 'Criar conta' : 'Entrar no KambaMarket IA';
-        document.getElementById('authName').classList.toggle('hidden', !isRegisterMode);
-        document.getElementById('authRole').classList.toggle('hidden', !isRegisterMode);
-        document.getElementById('submitAuthBtn').textContent = isRegisterMode ? 'Criar conta' : 'Entrar';
-        document.getElementById('toggleAuthModeBtn').textContent = isRegisterMode ? 'Já tens conta? Entrar' : 'Criar conta gratuita';
+      document.getElementById('toggleAuthBtn').onclick = () => {
+        isRegister = !isRegister;
+        document.getElementById('authTitle').textContent = isRegister ? 'Criar conta' : 'Entrar no KambaMarket IA';
+        document.getElementById('authName').classList.toggle('hidden', !isRegister);
+        document.getElementById('authRole').classList.toggle('hidden', !isRegister);
+        document.getElementById('submitAuthBtn').textContent = isRegister ? 'Criar conta' : 'Entrar';
+        document.getElementById('toggleAuthBtn').textContent = isRegister ? 'Já tenho conta' : 'Criar conta gratuita';
       };
-
       document.getElementById('submitAuthBtn').onclick = async () => {
         if (!sb) return toast('Supabase não configurado.');
         const email = document.getElementById('authEmail').value.trim();
         const password = document.getElementById('authPassword').value;
-        if (!email || !password) return toast('Preencha e-mail e senha.');
-        if (isRegisterMode) {
+        if (!email || !password) return toast('Preenche e-mail e palavra-passe.');
+        if (isRegister) {
           const { error } = await sb.auth.signUp({
             email, password,
             options: { data: { full_name: document.getElementById('authName').value.trim() || email.split('@')[0], requested_role: document.getElementById('authRole').value } }
           });
           if (error) return toast(error.message);
-          toast('Conta criada.');
+          toast('Conta criada com sucesso.');
         } else {
           const { error } = await sb.auth.signInWithPassword({ email, password });
           if (error) return toast(error.message);
@@ -783,27 +856,36 @@
         }
         document.getElementById('authModal').classList.add('hidden');
       };
-
-      document.getElementById('logoutBtn').onclick = async () => {
+      document.getElementById('resetPassBtn').onclick = async () => {
+        const email = document.getElementById('authEmail').value.trim();
+        if (!email) return toast('Escreve o teu e-mail primeiro.');
+        const { error } = await sb.auth.resetPasswordForEmail(email);
+        if (error) return toast(error.message);
+        toast('Link de recuperação enviado para o teu e-mail.');
+      };
+      document.getElementById('profLogoutBtn').onclick = async () => {
         if (sb) await sb.auth.signOut();
         switchTab('market');
       };
 
+      // Checkout
       document.getElementById('checkoutBtn').onclick = async () => {
-        if (!sb || !currentUser) return toast('Inicie sessão para concluir.');
-        if (!cart.length) return toast('Carrinho vazio.');
-        const total_aoa = cart.reduce((s, i) => s + i.price_aoa * i.qty, 0);
+        if (!sb || !currentUser) return toast('Inicia sessão para finalizar o pedido.');
+        if (!cart.length) return toast('O carrinho está vazio.');
+        const total_aoa = cart.reduce((s, i) => s + Number(i.price_aoa) * i.qty, 0);
         const method = document.getElementById('paymentMethod').value;
+        const addr = document.getElementById('deliveryAddr').value.trim();
+        const ref = document.getElementById('paymentRef').value.trim() || 'MANUAL';
         const { error } = await sb.from('orders').insert({
           buyer_id: currentUser.id,
           buyer_name: currentProfile?.full_name || currentUser.email,
           payment_method: method,
-          payment_ref: document.getElementById('paymentRef').value.trim() || 'MANUAL',
+          payment_ref: ref,
           total_aoa,
           items: cart
         });
         if (error) return toast(error.message);
-        const msg = encodeURIComponent(`Olá! Acabei de fazer um pedido no KambaMarket IA no valor de ${fmt(total_aoa)} (${method}).`);
+        const msg = encodeURIComponent(`Olá! Novo pedido KambaMarket IA: ${fmtKz(total_aoa)} | Pagamento: ${method} | Ref: ${ref}${addr ? ' | Entrega: ' + addr : ''}`);
         cart = []; updateCartUI();
         document.getElementById('cartModal').classList.add('hidden');
         toast('Pedido enviado para aprovação.');
@@ -812,26 +894,27 @@
       };
 
       async function loadOrders() {
-        if (!sb || !currentUser) return;
+        if (!sb || !currentUser) {
+          document.getElementById('ordersBody').innerHTML = '<tr><td colspan="5" class="muted">Inicia sessão para ver os teus pedidos.</td></tr>';
+          return;
+        }
         const { data } = await sb.from('orders').select('*').order('created_at', { ascending: false });
-        document.getElementById('statOrders').textContent = (data || []).length;
         document.getElementById('ordersBody').innerHTML = (data || []).map(o =>
-          `<tr><td>${o.payment_ref || o.id.slice(0,8)}</td><td>${fmt(o.total_aoa)}</td><td>${o.payment_method}</td><td>${o.status}</td></tr>`
-        ).join('') || '<tr><td colspan="4" class="muted">Sem pedidos.</td></tr>';
+          `<tr><td>${o.payment_ref || o.id.slice(0,8)}</td><td>${(o.created_at || '').slice(0,10)}</td><td>${fmtKz(o.total_aoa)}</td><td>${o.payment_method}</td><td><span class="pill ${o.status==='PAID'?'pill-ok':'pill-wait'}">${o.status}</span></td></tr>`
+        ).join('') || '<tr><td colspan="5" class="muted">Ainda sem pedidos.</td></tr>';
       }
 
+      // Vendedor
       async function loadSellerArea() {
         if (!sb || !currentUser) return;
         const { data: st } = await sb.from('stores').select('*').eq('owner_id', currentUser.id).maybeSingle();
         currentStore = st;
-        document.getElementById('storeStatus').textContent = st ? `Loja: ${st.name} (${st.province}) — KYB: ${st.kyb_status}` : 'Crie a sua loja abaixo.';
+        document.getElementById('storeStatus').textContent = st ? `Loja: ${st.name} (${st.province}) — KYB: ${st.kyb_status}` : 'Ainda não tens loja. Cria abaixo:';
         document.getElementById('createStoreBox').classList.toggle('hidden', !!st);
       }
-
       document.getElementById('createStoreBtn').onclick = async () => {
-        if (!sb || !currentUser) return;
         const name = document.getElementById('storeName').value.trim();
-        if (!name) return toast('Informe o nome da loja.');
+        if (!name) return toast('Indica o nome da loja.');
         const { error } = await sb.from('stores').insert({
           owner_id: currentUser.id, name,
           nif: document.getElementById('storeNif').value.trim(),
@@ -839,14 +922,13 @@
           kyb_status: 'PENDING'
         });
         if (error) return toast(error.message);
-        toast('Loja criada!'); loadSellerArea(); loadCatalog();
+        toast('Loja criada! Aguarda aprovação.'); loadSellerArea(); loadCatalog();
       };
-
       document.getElementById('addProductBtn').onclick = async () => {
-        if (!sb || !currentStore) return toast('Crie a loja primeiro.');
+        if (!currentStore) return toast('Cria a loja primeiro.');
         const name = document.getElementById('prodName').value.trim();
         const price_aoa = Number(document.getElementById('prodPrice').value);
-        if (!name || !price_aoa) return toast('Preencha nome e preço.');
+        if (!name || !price_aoa) return toast('Preenche nome e preço.');
         const { error } = await sb.from('products').insert({
           store_id: currentStore.id, name,
           category: document.getElementById('prodCategory').value,
@@ -855,44 +937,15 @@
           is_active: false
         });
         if (error) return toast(error.message);
-        toast('Produto enviado para aprovação!'); loadCatalog();
+        toast('Produto enviado para moderação!'); loadCatalog();
       };
 
-      document.querySelectorAll('[data-admin-tab]').forEach(btn => btn.addEventListener('click', () => {
-        const sub = btn.dataset.adminTab;
-        document.querySelectorAll('[data-admin-tab]').forEach(b => b.classList.toggle('active', b === btn));
-        ['movement', 'marketing', 'moderation'].forEach(k => {
-          document.getElementById('admin-sub-' + k).classList.toggle('hidden', k !== sub);
-        });
+      // Admin sub-abas
+      document.querySelectorAll('[data-admin-sub]').forEach(btn => btn.addEventListener('click', () => {
+        const s = btn.dataset.adminSub;
+        document.querySelectorAll('[data-admin-sub]').forEach(b => b.classList.toggle('active', b === btn));
+        ['orders', 'stores', 'products'].forEach(k => document.getElementById('admin-sub-' + k).classList.toggle('hidden', k !== s));
       }));
-
-      function buildSeries(orders, ledger, daysCount) {
-        const a = getAnalytics();
-        const today = new Date();
-        const rows = [];
-        for (let i = daysCount - 1; i >= 0; i--) {
-          const d = new Date(today);
-          d.setDate(today.getDate() - i);
-          const key = d.toISOString().slice(0, 10);
-          const dayOrders = (orders || []).filter(o => (o.created_at || '').slice(0, 10) === key);
-          const paid = dayOrders.filter(o => o.status === 'PAID');
-          const gross = paid.reduce((s, o) => s + Number(o.total_aoa || 0), 0);
-          const pending = dayOrders.filter(o => o.status !== 'PAID').reduce((s, o) => s + Number(o.total_aoa || 0), 0);
-          const comm = (ledger || []).filter(r => (orders || []).some(o => o.id === r.order_id && (o.created_at || '').slice(0, 10) === key))
-            .reduce((s, r) => s + Number(r.commission_aoa || 0), 0);
-          const vInfo = a.days[key] || { visits: 0, catClicks: 0 };
-          rows.push({ day: key, ordersCount: dayOrders.length, gross, pending, comm, net: Math.max(0, gross - comm), visits: vInfo.visits, catClicks: vInfo.catClicks });
-        }
-        return { rows, analytics: a };
-      }
-
-      function renderBars(id, items, valFn, lblFn, cls = '') {
-        const maxVal = Math.max(1, ...items.map(valFn));
-        document.getElementById(id).innerHTML = items.map(it => {
-          const pct = Math.round((valFn(it) / maxVal) * 100);
-          return `<div class="bar-row"><span class="muted">${it.day || it.name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div><strong style="text-align:right;font-size:0.84rem;">${lblFn(it)}</strong></div>`;
-        }).join('') || '<p class="muted">Sem dados no período.</p>';
-      }
 
       async function fetchAdminData() {
         const [{ data: orders }, { data: ledger }, { data: stores }, { data: allProds }] = await Promise.all([
@@ -906,197 +959,145 @@
 
       async function loadDashboard() {
         if (!sb || currentProfile?.role !== 'ADMIN') return;
-        const days = Number(document.getElementById('dashRange').value || 7);
         const { orders, ledger } = await fetchAdminData();
-        const { rows, analytics } = buildSeries(orders, ledger, days);
-        const todayKey = new Date().toISOString().slice(0, 10);
-        const todayRow = rows.find(r => r.day === todayKey) || { gross: 0, net: 0, visits: 0 };
-        const totalVisits = rows.reduce((s, r) => s + r.visits, 0);
-        const totalClicks = Object.values(analytics.cats || {}).reduce((s, n) => s + Number(n || 0), 0);
-        const totalOrders = rows.reduce((s, r) => s + r.ordersCount, 0);
-        const totalNet = rows.reduce((s, r) => s + r.net, 0);
-
-        document.getElementById('dashMovToday').textContent = fmt(todayRow.gross);
-        document.getElementById('dashCashFlow').textContent = fmt(totalNet);
-        document.getElementById('dashVisits').textContent = totalVisits;
-        document.getElementById('dashReach').textContent = totalVisits + totalClicks;
-        document.getElementById('dashConv').textContent = totalVisits ? ((totalOrders / totalVisits) * 100).toFixed(1) + '%' : '0%';
-        renderBars('dashDailyBars', rows, r => r.gross + r.pending, r => fmt(r.gross), 'ok');
-        renderBars('dashChannelBars', Object.entries(analytics.sources || {}).map(([name, val]) => ({ name, val })), s => s.val, s => `${s.val} visitas`);
-        document.getElementById('dashCashBody').innerHTML = orders.slice(0, 25).map(o => {
+        const paid = orders.filter(o => o.status === 'PAID');
+        const gross = paid.reduce((s, o) => s + Number(o.total_aoa || 0), 0);
+        const comm = ledger.reduce((s, r) => s + Number(r.commission_aoa || 0), 0);
+        const pending = orders.filter(o => o.status !== 'PAID').reduce((s, o) => s + Number(o.total_aoa || 0), 0);
+        document.getElementById('dashGross').textContent = fmtKz(gross);
+        document.getElementById('dashComm').textContent = fmtKz(comm);
+        document.getElementById('dashTicket').textContent = fmtKz(paid.length ? Math.round(gross / paid.length) : 0);
+        document.getElementById('dashPending').textContent = fmtKz(pending);
+        document.getElementById('dashBody').innerHTML = orders.slice(0, 30).map(o => {
           const led = ledger.find(l => l.order_id === o.id);
-          const gross = Number(o.total_aoa || 0);
-          const comm = Number(led?.commission_aoa || 0);
-          const net = o.status === 'PAID' ? Math.max(0, gross - comm) : 0;
-          return `<tr><td>${(o.created_at || '').slice(0, 10) || '-'}</td><td>${o.payment_ref || o.id.slice(0, 8)}</td><td>${fmt(gross)}</td><td>${fmt(comm)}</td><td><strong style="color:#4ade80;">${fmt(net)}</strong></td><td>${o.status}</td></tr>`;
-        }).join('') || '<tr><td colspan="6" class="muted">Sem lançamentos.</td></tr>';
+          const g = Number(o.total_aoa || 0), c = Number(led?.commission_aoa || 0);
+          return `<tr><td>${(o.created_at||'').slice(0,10)}</td><td>${o.payment_ref||o.id.slice(0,8)}</td><td>${fmtKz(g)}</td><td>${fmtKz(c)}</td><td>${fmtKz(o.status==='PAID'?Math.max(0,g-c):0)}</td><td>${o.status}</td></tr>`;
+        }).join('') || '<tr><td colspan="6" class="muted">Sem registos.</td></tr>';
       }
-
-      document.getElementById('dashRange').onchange = loadDashboard;
-      document.getElementById('exportDashCsvBtn').onclick = async () => {
-        if (!sb || currentProfile?.role !== 'ADMIN') return;
-        const { orders, ledger } = await fetchAdminData();
-        const { rows } = buildSeries(orders, ledger, Number(document.getElementById('dashRange').value || 7));
-        const csv = ['data,pedidos,aprovado_aoa,pendente_aoa,comissao_aoa,liquido_aoa,visitas,cliques_cat']
-          .concat(rows.map(r => `${r.day},${r.ordersCount},${r.gross},${r.pending},${r.comm},${r.net},${r.visits},${r.catClicks}`)).join('\n');
+      document.getElementById('exportCsvBtn').onclick = async () => {
+        const { orders } = await fetchAdminData();
+        const csv = ['data,cliente,ref,total_kz,estado'].concat(orders.map(o => `${(o.created_at||'').slice(0,10)},"${o.buyer_name||''}",${o.payment_ref||''},${o.total_aoa},${o.status}`)).join('\n');
         const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-        const a = document.createElement('a'); a.href = url; a.download = 'kambamarket-dashboard.csv'; a.click();
+        const a = document.createElement('a'); a.href = url; a.download = 'kambamarket-v5-relatorio.csv'; a.click();
         URL.revokeObjectURL(url);
       };
 
-      function kybBadge(status) {
-        const s = (status || 'PENDING').toUpperCase();
-        if (s === 'APPROVED') return '<span class="status-pill status-ok">Aprovada</span>';
-        if (s === 'REJECTED') return '<span class="status-pill status-rej">Rejeitada</span>';
-        return '<span class="status-pill status-wait">Pendente</span>';
-      }
-
       async function loadAdminArea() {
         if (!sb || currentProfile?.role !== 'ADMIN') return;
-        const { orders, ledger, stores, allProds } = await fetchAdminData();
+        const { orders, stores, allProds } = await fetchAdminData();
         const stMap = Object.fromEntries(stores.map(s => [s.id, s]));
-        const todayKey = new Date().toISOString().slice(0, 10);
-
-        document.getElementById('adminGross').textContent = fmt(ledger.reduce((s, r) => s + Number(r.gross_aoa || 0), 0));
-        document.getElementById('adminComm').textContent = fmt(ledger.reduce((s, r) => s + Number(r.commission_aoa || 0), 0));
-        document.getElementById('adminTodayMov').textContent = fmt(orders.filter(o => o.status === 'PAID' && (o.created_at || '').slice(0, 10) === todayKey).reduce((s, o) => s + Number(o.total_aoa || 0), 0));
-        document.getElementById('adminPendingMov').textContent = fmt(orders.filter(o => o.status !== 'PAID').reduce((s, o) => s + Number(o.total_aoa || 0), 0));
-        document.getElementById('adminStoresCount').textContent = stores.length;
-        document.getElementById('adminProdsCount').textContent = allProds.length;
-
-        const { rows, analytics } = buildSeries(orders, ledger, 7);
-        const topCat = Object.entries(analytics.cats || {}).sort((a, b) => b[1] - a[1])[0];
-        document.getElementById('mktTotalVisits').textContent = rows.reduce((s, r) => s + r.visits, 0);
-        document.getElementById('mktTodayVisits').textContent = rows.find(r => r.day === todayKey)?.visits || 0;
-        document.getElementById('mktUniqueDays').textContent = rows.filter(r => r.visits > 0 || r.ordersCount > 0).length;
-        document.getElementById('mktTopCat').textContent = topCat ? topCat[0] : '—';
-        renderBars('mktDailyBars', rows, r => r.visits, r => `${r.visits} visitas`);
-        document.getElementById('mktTableBody').innerHTML = rows.slice().reverse().map(r =>
-          `<tr><td>${r.day}</td><td>${r.visits}</td><td>${r.catClicks}</td><td>${r.ordersCount}</td><td>${r.visits ? ((r.ordersCount / r.visits) * 100).toFixed(1) + '%' : '0%'}</td></tr>`
-        ).join('');
-
         document.getElementById('adminOrdersBody').innerHTML = orders.map(o =>
-          `<tr><td>${o.buyer_name}</td><td>${o.payment_ref || '-'}</td><td>${fmt(o.total_aoa)}</td><td>${o.status}</td><td>${o.status === 'AWAITING_APPROVAL' ? `<button class="btn-gold btn-sm" onclick="approveOrder('${o.id}')">Aprovar</button>` : '—'}</td></tr>`
+          `<tr><td>${o.buyer_name}</td><td>${o.payment_ref||'-'}</td><td>${fmtKz(o.total_aoa)}</td><td><span class="pill ${o.status==='PAID'?'pill-ok':'pill-wait'}">${o.status}</span></td>
+          <td>${o.status==='AWAITING_APPROVAL'?`<button class="btn-gold btn-sm" onclick="approveOrder('${o.id}')">Aprovar</button>`:'—'}</td></tr>`
         ).join('') || '<tr><td colspan="5" class="muted">Sem encomendas.</td></tr>';
 
-        document.getElementById('adminStoresBody').innerHTML = stores.map(s => {
-          const st = (s.kyb_status || '').toUpperCase();
-          return `<tr><td><strong>${s.name || 'Sem nome'}</strong></td><td>${s.province || '-'}</td><td>${s.nif || '-'}</td><td>${kybBadge(s.kyb_status)}</td><td class="row">
-            ${st !== 'APPROVED' ? `<button class="btn-ok btn-sm" onclick="setStoreKyb('${s.id}', 'APPROVED')">Aprovar</button>` : ''}
-            ${st !== 'REJECTED' ? `<button class="btn-ghost btn-sm" onclick="setStoreKyb('${s.id}', 'REJECTED')">Rejeitar</button>` : ''}
+        document.getElementById('adminStoresBody').innerHTML = stores.map(s =>
+          `<tr><td><strong>${s.name}</strong></td><td>${s.province||'-'}</td><td>${s.nif||'-'}</td><td><span class="pill ${s.kyb_status==='APPROVED'?'pill-ok':s.kyb_status==='REJECTED'?'pill-rej':'pill-wait'}">${s.kyb_status||'PENDING'}</span></td>
+          <td class="row">
+            ${s.kyb_status!=='APPROVED'?`<button class="btn-ok btn-sm" onclick="setStoreKyb('${s.id}','APPROVED')">Aprovar</button>`:''}
+            ${s.kyb_status!=='REJECTED'?`<button class="btn-ghost btn-sm" onclick="setStoreKyb('${s.id}','REJECTED')">Rejeitar</button>`:''}
             <button class="btn-red btn-sm" onclick="deleteStore('${s.id}')">Excluir</button>
-          </td></tr>`;
-        }).join('') || '<tr><td colspan="5" class="muted">Sem lojas.</td></tr>';
+          </td></tr>`
+        ).join('') || '<tr><td colspan="5" class="muted">Sem lojas.</td></tr>';
 
         document.getElementById('adminProductsBody').innerHTML = allProds.map(p =>
-          `<tr><td><strong>${p.name || 'Sem nome'}</strong></td><td>${stMap[p.store_id]?.name || '-'}</td><td>${p.category || '-'}</td><td>${fmt(p.price_aoa)}</td><td>${p.is_active ? 'Ativo' : 'Pendente'}</td><td class="row">
-            <button class="btn-ghost btn-sm" onclick="toggleProductStatus('${p.id}', ${!!p.is_active})">${p.is_active ? 'Suspender' : 'Aprovar'}</button>
-            <button class="btn-red btn-sm" onclick="deleteProduct('${p.id}')">Excluir</button>
+          `<tr><td><strong>${p.name}</strong></td><td>${stMap[p.store_id]?.name||'-'}</td><td>${p.category}</td><td>${fmtKz(p.price_aoa)}</td><td>${p.is_active?'Ativo':'Pendente'}</td>
+          <td class="row">
+            <button class="btn-ghost btn-sm" onclick="toggleProd('${p.id}',${!!p.is_active})">${p.is_active?'Suspender':'Aprovar'}</button>
+            <button class="btn-red btn-sm" onclick="deleteProd('${p.id}')">Excluir</button>
           </td></tr>`
         ).join('') || '<tr><td colspan="6" class="muted">Sem produtos.</td></tr>';
       }
 
-      window.approveOrder = async (orderId) => {
-        const { data: order } = await sb.from('orders').select('*').eq('id', orderId).single();
-        if (!order) return;
-        const comm = (order.items || []).reduce((s, it) => s + Math.round(Number(it.price_aoa) * Number(it.qty) * (COMMISSION_RATES[it.category] ?? 0.08)), 0);
-        const { error } = await sb.from('orders').update({ status: 'PAID' }).eq('id', orderId);
+      window.approveOrder = async (id) => {
+        const { data: o } = await sb.from('orders').select('*').eq('id', id).single();
+        if (!o) return;
+        const comm = (o.items || []).reduce((s, it) => s + Math.round(Number(it.price_aoa) * Number(it.qty) * (COMMISSION_RATES[it.category] ?? 0.08)), 0);
+        const { error } = await sb.from('orders').update({ status: 'PAID' }).eq('id', id);
         if (error) return toast(error.message);
-        await sb.from('commission_ledger').insert({ order_id: orderId, gross_aoa: order.total_aoa, commission_aoa: comm, seller_net_aoa: Math.max(0, Number(order.total_aoa) - comm) });
-        toast('Pedido aprovado.'); loadAdminArea();
+        await sb.from('commission_ledger').insert({ order_id: id, gross_aoa: o.total_aoa, commission_aoa: comm, seller_net_aoa: Math.max(0, Number(o.total_aoa) - comm) });
+        toast('Pedido aprovado!'); loadAdminArea();
       };
-      window.setStoreKyb = async (storeId, status) => {
-        const { error } = await sb.from('stores').update({ kyb_status: status }).eq('id', storeId);
+      window.setStoreKyb = async (id, status) => {
+        const { error } = await sb.from('stores').update({ kyb_status: status }).eq('id', id);
         if (error) return toast(error.message);
-        toast(status === 'APPROVED' ? 'Loja aprovada!' : 'Loja rejeitada.');
-        await Promise.all([loadAdminArea(), loadCatalog()]);
+        toast('KYB atualizado.'); loadAdminArea(); loadCatalog();
       };
-      window.deleteStore = async (storeId) => {
+      window.deleteStore = async (id) => {
         if (!confirm('Excluir esta loja?')) return;
-        const { error } = await sb.from('stores').delete().eq('id', storeId);
+        const { error } = await sb.from('stores').delete().eq('id', id);
         if (error) return toast(error.message);
-        toast('Loja excluída.');
-        await Promise.all([loadAdminArea(), loadCatalog()]);
+        toast('Loja excluída.'); loadAdminArea(); loadCatalog();
       };
-      window.toggleProductStatus = async (productId, isActive) => {
-        const { error } = await sb.from('products').update({ is_active: !isActive }).eq('id', productId);
+      window.toggleProd = async (id, active) => {
+        const { error } = await sb.from('products').update({ is_active: !active }).eq('id', id);
         if (error) return toast(error.message);
-        toast(isActive ? 'Produto suspenso.' : 'Produto aprovado!');
-        await Promise.all([loadAdminArea(), loadCatalog()]);
+        toast(active ? 'Produto suspenso.' : 'Produto aprovado!'); loadAdminArea(); loadCatalog();
       };
-      window.deleteProduct = async (productId) => {
+      window.deleteProd = async (id) => {
         if (!confirm('Excluir este produto?')) return;
-        const { error } = await sb.from('products').delete().eq('id', productId);
+        const { error } = await sb.from('products').delete().eq('id', id);
         if (error) return toast(error.message);
-        toast('Produto excluído.');
-        await Promise.all([loadAdminArea(), loadCatalog()]);
+        toast('Produto excluído.'); loadAdminArea(); loadCatalog();
       };
 
+      // Kamba IA
       const iaDrawer = document.getElementById('iaDrawer');
-      const iaMessages = document.getElementById('iaMessages');
-      const iaInput = document.getElementById('iaInput');
-      function appendIaMsg(text, sender = 'bot', url = null, label = null) {
-        const div = document.createElement('div');
-        div.className = `ia-msg ${sender}`;
-        div.textContent = text;
-        if (url && label) {
-          const a = document.createElement('a');
-          a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = label;
-          a.style.cssText = 'display:inline-block;margin-top:7px;background:#22C55E;color:#0B0F17;font-weight:700;text-decoration:none;padding:5px 10px;border-radius:7px;font-size:0.78rem;';
-          div.appendChild(document.createElement('br')); div.appendChild(a);
-        }
-        iaMessages.appendChild(div);
-        iaMessages.scrollTop = iaMessages.scrollHeight;
-      }
-      function replyIa(q) {
+      const iaMsgs = document.getElementById('iaMsgs');
+      const addIaMsg = (txt, who = 'bot') => {
+        const d = document.createElement('div'); d.className = `ia-msg ${who}`; d.textContent = txt;
+        iaMsgs.appendChild(d); iaMsgs.scrollTop = iaMsgs.scrollHeight;
+      };
+      const replyIa = (q) => {
         const s = q.toLowerCase();
+        if (s.includes('alimento') || s.includes('fuba') || s.includes('café') || s.includes('cafe')) {
+          selectedCat = 'Produtos da Terra'; switchTab('market'); renderProducts();
+          return addIaMsg('Filtrei o catálogo para Alimentos & Produtos da Terra.');
+        }
         if (s.includes('pag') || s.includes('iban') || s.includes('express')) {
-          return appendIaMsg('Após confirmar no Carrinho, enviamos IBAN/Express pelo WhatsApp.', 'bot', `${WA_URL}?text=${encodeURIComponent('Olá! Ajuda com pagamento no KambaMarket IA.')}`, 'Falar no WhatsApp');
+          return addIaMsg('No Carrinho escolhes Multicaixa Express, IBAN ou combinar via WhatsApp. Confirma sempre os valores antes de pagar.');
         }
-        if (s.includes('terra') || s.includes('fuba') || s.includes('café') || s.includes('cafe')) {
-          setCategory('Produtos da Terra');
-          return appendIaMsg('Filtrei para Produtos da Terra & Alimentos.');
-        }
-        if (s.includes('pedido') || s.includes('status')) {
-          switchTab('orders');
-          return appendIaMsg('Abri a aba Pedidos.', 'bot', WA_URL, 'Falar no WhatsApp');
-        }
-        appendIaMsg('Posso ajudar com produtos, filtros ou pedidos. Se preferires, fala no WhatsApp.', 'bot', `${WA_URL}?text=${encodeURIComponent('Olá! Dúvida: ' + q)}`, 'Falar no WhatsApp');
-      }
+        if (s.includes('pedido')) { switchTab('orders'); return addIaMsg('Abri os teus pedidos.'); }
+        addIaMsg('Posso filtrar produtos no catálogo real ou abrir os teus pedidos. Experimenta perguntar por "Alimentos" ou "Como pagar?".');
+      };
       document.getElementById('iaBtn').onclick = () => {
         const open = iaDrawer.classList.contains('hidden');
         iaDrawer.classList.toggle('hidden', !open);
-        if (open && !iaMessages.childElementCount) appendIaMsg('Olá! Como posso ajudar hoje?');
-        if (open) iaInput.focus();
+        if (open && !iaMsgs.childElementCount) addIaMsg('Olá! Sou a Kamba IA. Em que posso ajudar hoje?');
       };
       document.getElementById('closeIaBtn').onclick = () => iaDrawer.classList.add('hidden');
-      document.querySelectorAll('[data-ia-q]').forEach(b => b.onclick = () => { appendIaMsg(b.dataset.iaQ, 'user'); replyIa(b.dataset.iaQ); });
+      document.querySelectorAll('[data-ia-q]').forEach(b => b.onclick = () => { addIaMsg(b.dataset.iaQ, 'user'); replyIa(b.dataset.iaQ); });
       document.getElementById('iaForm').onsubmit = (e) => {
         e.preventDefault();
-        const q = iaInput.value.trim();
+        const q = document.getElementById('iaInput').value.trim();
         if (!q) return;
-        appendIaMsg(q, 'user'); iaInput.value = ''; replyIa(q);
+        addIaMsg(q, 'user'); document.getElementById('iaInput').value = ''; replyIa(q);
       };
 
+      // Sessão
       async function refreshSession(session) {
         currentUser = session?.user || null;
         currentProfile = null;
-        document.getElementById('openAuthBtn').classList.toggle('hidden', !!currentUser);
-        document.getElementById('logoutBtn').classList.toggle('hidden', !currentUser);
-        document.getElementById('sellerBtn').classList.add('hidden');
-        document.getElementById('dashBtn').classList.add('hidden');
-        document.getElementById('adminBtn').classList.add('hidden');
-        document.getElementById('adminPulseCard').classList.add('hidden');
-        if (!currentUser) { document.getElementById('userBadge').textContent = 'Visitante'; return; }
+        const logged = !!currentUser;
+        document.getElementById('deskAuthBtn').classList.toggle('hidden', logged);
+        document.getElementById('profLoginBtn').classList.toggle('hidden', logged);
+        document.getElementById('profLogoutBtn').classList.toggle('hidden', !logged);
+        ['deskSellerBtn','deskDashBtn','deskAdminBtn','drwSellerBtn','drwDashBtn','drwAdminBtn','profSellerBtn','profDashBtn','profAdminBtn'].forEach(id => {
+          document.getElementById(id).classList.add('hidden');
+        });
+        if (!logged) {
+          document.getElementById('profileSummary').textContent = 'Visitante — inicia sessão para comprar, vender e acompanhar pedidos.';
+          return;
+        }
         const { data: prof } = await sb.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
         currentProfile = prof;
         const role = prof?.role || 'BUYER';
-        document.getElementById('userBadge').textContent = `${prof?.full_name || currentUser.email} (${role})`;
-        if (['SELLER', 'ADMIN'].includes(role)) document.getElementById('sellerBtn').classList.remove('hidden');
+        document.getElementById('profileSummary').textContent = `${prof?.full_name || currentUser.email} • Perfil: ${role}`;
+        if (['SELLER', 'ADMIN'].includes(role)) {
+          ['deskSellerBtn','drwSellerBtn','profSellerBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+        }
         if (role === 'ADMIN') {
-          document.getElementById('dashBtn').classList.remove('hidden');
-          document.getElementById('adminBtn').classList.remove('hidden');
-          document.getElementById('adminPulseCard').classList.remove('hidden');
+          ['deskDashBtn','deskAdminBtn','drwDashBtn','drwAdminBtn','profDashBtn','profAdminBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
         }
       }
 
@@ -1104,7 +1105,6 @@
         sb.auth.onAuthStateChange((_e, s) => refreshSession(s));
         sb.auth.getSession().then(({ data }) => refreshSession(data.session));
       }
-      trackVisit('');
       loadCatalog();
     })();
   </script>
