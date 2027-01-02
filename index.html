@@ -311,6 +311,70 @@
     .info-banner { background: rgba(255, 205, 0, 0.08); border: 1px solid rgba(255, 205, 0, 0.25); border-radius: 10px; padding: 9px 12px; font-size: 0.82rem; color: #E2E8F0; }
     .toast { position: fixed; left: 16px; bottom: 84px; z-index: 80; background: var(--dark); border: 1px solid var(--gold); padding: 11px 15px; border-radius: 10px; max-width: 340px; font-size: 0.88rem; }
     @media (min-width: 900px) { .toast { bottom: 20px; } }
+
+    /* FOOTER — IDENTIDADE KUBIKU SHOP */
+    .site-footer {
+      background: linear-gradient(180deg, var(--surface) 0%, var(--dark) 100%);
+      border-top: 2px solid var(--red);
+      color: var(--text);
+      margin-top: 32px;
+      position: relative;
+    }
+    .site-footer::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--red) 0%, var(--gold) 50%, var(--red) 100%);
+    }
+    .footer-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 32px 14px 22px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 26px;
+    }
+    .footer-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .footer-mark {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--red); color: #FFFFFF; border: 1.5px solid var(--gold);
+      font-weight: 900; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.05rem;
+    }
+    .footer-brand strong { font-size: 1.08rem; letter-spacing: 0.03em; color: var(--text); }
+    .footer-brand em { color: var(--gold); font-style: normal; }
+    .footer-tagline {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 10px; padding: 4px 10px; border-radius: 999px;
+      background: var(--gold-soft); border: 1px solid rgba(255, 205, 0, 0.35);
+      color: var(--gold); font-size: 0.74rem; font-weight: 700;
+    }
+    .footer-col h4 {
+      color: var(--gold); font-size: 0.78rem; letter-spacing: 0.08em;
+      text-transform: uppercase; margin-bottom: 12px;
+    }
+    .footer-links { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 0.88rem; }
+    .footer-links button {
+      background: transparent; border: 0; padding: 0; text-align: left;
+      color: var(--muted); font-weight: 500;
+    }
+    .footer-links button:hover { color: var(--gold); }
+    .footer-pillars { display: flex; flex-direction: column; gap: 10px; }
+    .footer-pillar {
+      background: var(--panel); border: 1px solid var(--border);
+      border-left: 3px solid var(--gold); border-radius: 10px;
+      padding: 9px 12px; font-size: 0.83rem;
+    }
+    .footer-pillar strong { display: block; color: var(--text); font-size: 0.85rem; }
+    .footer-pillar span { color: var(--muted); font-size: 0.78rem; }
+    .footer-bottom {
+      border-top: 1px solid var(--border);
+      max-width: 1240px; margin: 0 auto; padding: 14px;
+      display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between;
+      font-size: 0.82rem; color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -758,6 +822,57 @@
       </div>
     </div>
   </div>
+
+  <!-- RODAPÉ -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand">
+          <span class="footer-mark">K.</span>
+          <strong>Kubiku <em>Shop</em></strong>
+        </div>
+        <p class="muted" style="max-width:340px;">
+          Feira e marketplace nacional feito em Angola para ligar produtores, lojistas verificados e compradores em todas as províncias.
+        </p>
+        <div class="footer-tagline">🇦🇴 Produção nacional · Lojas com KYB</div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Navegação</h4>
+        <ul class="footer-links">
+          <li><button type="button" onclick="switchTab('market');document.getElementById('searchInput').focus();">Pesquisar anúncios</button></li>
+          <li><button type="button" onclick="switchTab('market');document.getElementById('catGrid').scrollIntoView({behavior:'smooth'});">Categorias</button></li>
+          <li><button type="button" data-tab="market">Feira &amp; Atacado</button></li>
+          <li><button type="button" data-tab="orders">Meus pedidos</button></li>
+          <li><button type="button" id="footerCartBtn">Carrinho &amp; Comprovativo</button></li>
+          <li><button type="button" data-tab="seller">Publicar produto</button></li>
+          <li><button type="button" data-tab="profile">Conta &amp; Segurança</button></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Como Funciona</h4>
+        <div class="footer-pillars">
+          <div class="footer-pillar">
+            <strong>Curadoria &amp; KYB</strong>
+            <span>Lojas e anúncios passam por revisão antes de ganhar destaque.</span>
+          </div>
+          <div class="footer-pillar">
+            <strong>Frete por Província</strong>
+            <span>Cálculo transparente agrupado por loja no carrinho.</span>
+          </div>
+          <div class="footer-pillar">
+            <strong>Conferência de Pagamento</strong>
+            <span>Comprovativo anexado e validação registada por pedido.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2027 Kubiku Shop. Todos os direitos reservados.</span>
+      <span>Segurança: confirma sempre a referência do pedido antes de concluir pagamentos.</span>
+    </div>
+  </footer>
 
   <div id="toast" class="toast hidden"></div>
 
@@ -1550,6 +1665,14 @@
         sb.auth.onAuthStateChange((_e, s) => refreshSession(s));
         sb.auth.getSession().then(({ data }) => refreshSession(data.session));
       }
+
+      document.querySelectorAll('footer [data-tab]').forEach(el => el.addEventListener('click', (e) => {
+        e.preventDefault();
+        switchTab(el.dataset.tab);
+      }));
+      const footerCartBtn = document.getElementById('footerCartBtn');
+      if (footerCartBtn) footerCartBtn.onclick = openCart;
+
       syncScopeUI();
       loadCatalog();
     })();
